@@ -1,0 +1,676 @@
+namespace scuba
+
+/// Works the BCD like a careful diver and fins gently towards `depth` until `minutes` have passed.
+fn hold(mut s: Sim, depth: f64, minutes: f64) {
+    let end = s.time + minutes
+    let n: u64 = 0
+    while s.dead == 0.0 && n < 400000 && (s.time < end || std.f64.abs(s.depth - depth) > 0.5) {
+        let gap = depth - s.depth
+        if n % 10 == 0 {
+            if lift(s) > 0.3 { squirt(mut s, false) }
+            if lift(s) < -0.3 { squirt(mut s, true) }
+        }
+        tick(mut s, 0.0, if std.f64.abs(gap) < 0.2 { 0.0 } else { std.f64.clamp(gap * 0.5, -0.22, 1.0) }, false)
+        n += 1
+    }
+}
+
+/// A well-weighted diver over the deep end of `loc`.
+fn at_depth(loc: f64) -> Sim {
+    let s = blank()
+    s.loc = loc
+    s.mode = 1.0
+    s.x = 180.0
+    s.lead_kg = 5.0
+    s
+}
+
+fn fresh_no_stop(depth: f64) -> f64 {
+    let s = blank()
+    no_stop(Tissues { n2: s.n2, he: s.he }, depth, 0.21, 0.0, 1.0)
+}
+
+test "raw no-stop limits on air agree with published tables" {
+    // US Navy and recreational tables: about 60 min at 18 m, 20-25 at 30 m, 9-10 at 40 m.
+    let a = fresh_no_stop(18.0)
+    let b = fresh_no_stop(30.0)
+    let c = fresh_no_stop(40.0)
+    assert a >= 50.0 && a <= 75.0
+    assert b >= 14.0 && b <= 25.0
+    assert c >= 7.0 && c <= 12.0
+}
+
+test "a no-stop dive with a slow ascent is safe, and so is flying a day later" {
+    let s = at_depth(0.0)
+    hold(mut s, 18.0, 20.0)
+    hold(mut s, 5.0, 6.0)
+    hold(mut s, 0.0, 0.0)
+    assert s.dead == 0.0
+    assert s.safety == 0.0
+    s.x = BOAT
+    assert climb(mut s) == 1
+    s.coins = 500.0
+    skip(mut s, 24.0)
+    assert fly(mut s, 1) == 1
+    assert s.dead == 0.0
+}
+
+test "flying 23 hours after a dive is fatal" {
+    let s = blank()
+    s.since = 0.0
+    s.dives = 1.0
+    s.coins = 500.0
+    skip(mut s, 23.0)
+    assert fly(mut s, 1) == 0
+    assert s.dead == 7.0
+}
+
+test "following the computer's stops is safe; skipping them is DCS" {
+    let s = at_depth(1.0)
+    s.buddy = 1.0
+    s.tanks[0].vol = 26.0
+    hold(mut s, 38.0, 25.0)
+    compute_plan(mut s)
+    assert s.stop > 0.0
+    let bold = s.clone()
+    hold(mut bold, 0.0, 0.0)
+    bold.x = BOAT
+    climb(mut bold)
+    skip(mut bold, 1.0)
+    assert bold.dead == 1.0
+
+    while s.dead == 0.0 && s.stop > 0.0 {
+        hold(mut s, s.stop, 1.0)
+        compute_plan(mut s)
+    }
+    hold(mut s, 0.0, 0.0)
+    s.x = BOAT
+    climb(mut s)
+    skip(mut s, 1.0)
+    assert s.dead == 0.0
+}
+
+test "bolting to the surface is fatal even inside the no-stop limit" {
+    let s = at_depth(0.0)
+    hold(mut s, 25.0, 5.0)
+    step(mut s, 0.0, -1.0, 1, 3000)
+    assert s.dead == 2.0
+}
+
+test "each wrong gas kills in its own way" {
+    let o2 = at_depth(0.0)
+    o2.tanks[0].o2 = 1.0
+    hold(mut o2, 20.0, 5.0)
+    assert o2.dead == 3.0
+
+    let trimix = at_depth(0.0)
+    trimix.tanks[0].o2 = 0.10
+    trimix.tanks[0].he = 0.70
+    hold(mut trimix, 2.0, 5.0)
+    assert trimix.dead == 4.0
+
+    let empty = at_depth(0.0)
+    empty.tanks[0].bar = 1.0
+    hold(mut empty, 20.0, 5.0)
+    assert empty.dead == 5.0
+
+    let air = at_depth(3.0)
+    air.buddy = 1.0
+    air.tanks[0].vol = 24.0
+    hold(mut air, 70.0, 15.0)
+    assert air.dead == 3.0 || air.dead == 6.0
+}
+
+test "holding Up from 25 m without touching the BCD is fatal" {
+    for sex in 0..2 {
+        let s = at_depth(0.0)
+        s.male = sex.to_f64()
+        hold(mut s, 25.0, 5.0)
+        step(mut s, 0.0, -1.0, 0, 6000)
+        assert s.dead == 2.0
+    }
+}
+
+/// Lead that leaves the diver just neutral at 5 m with an empty BCD and 50 bar.
+fn needed(s0: Sim) -> f64 {
+    let s = s0.clone()
+    s.depth = 5.0
+    s.bcd = 0.0
+    s.lead_kg = 0.0
+    s.tanks[0].bar = 50.0
+    lift(s)
+}
+
+test "more body fat and thicker foam need more lead, in real-life amounts" {
+    let lean = blank()
+    assert needed(lean) > 2.0 && needed(lean) < 7.0
+    let heavy = blank()
+    heavy.weight = 110.0
+    assert needed(heavy) > needed(lean) + 1.5
+    let old = blank()
+    old.age = 65.0
+    assert needed(old) > needed(lean) + 0.5
+    let thick = blank()
+    thick.suit = 2.0
+    assert needed(thick) > needed(lean) + 2.0
+}
+
+test "an aluminium cylinder needs more lead than steel" {
+    let s = blank()
+    let steel = needed(s)
+    set_metal(mut s, 0, 1)
+    assert needed(s) > steel + 2.0 && needed(s) < steel + 4.0
+    set_metal(mut s, 0, 1)
+    set_metal(mut s, 0, 0)
+    assert needed(s) == steel && s.alu == 14.0
+}
+
+/// How far the diver swims in the 3 seconds after letting go of Right.
+fn overrun(depth: f64, he: f64) -> f64 {
+    let s = at_depth(3.0)
+    s.buddy = 1.0
+    s.tanks[0].he = he
+    hold(mut s, depth, 1.0)
+    for _ in 0..200 { tick(mut s, 1.0, 0.0, false) }
+    let x = s.x
+    for _ in 0..60 { tick(mut s, 0.0, 0.0, false) }
+    s.x - x
+}
+
+test "deep air dulls the controls; helium or going shallow clears them" {
+    let clear = overrun(20.0, 0.0)
+    assert overrun(50.0, 0.0) > clear * 1.3
+    assert std.f64.abs(overrun(50.0, 0.45) - clear) < 0.05
+}
+
+test "without lead you cannot swim down, and a light belt cannot hold the last stop" {
+    let s = at_depth(0.0)
+    s.lead_kg = 0.0
+    for _ in 0..1200 { tick(mut s, 0.0, 1.0, false) }
+    assert s.depth < 2.0
+    let light = at_depth(0.0)
+    light.lead_kg = 1.0
+    light.tanks[0].bar = 50.0
+    light.depth = 5.0
+    for _ in 0..1200 { tick(mut light, 0.0, 0.0, false) }
+    assert light.depth < 1.0
+}
+
+test "too much lead, a big body and cold all cost gas" {
+    let good = at_depth(0.0)
+    let over = at_depth(0.0)
+    over.lead_kg = 13.0
+    let big = at_depth(0.0)
+    big.weight = 110.0
+    big.lead_kg = 7.0
+    let cold = at_depth(0.0)
+    cold.chill = 0.6
+    hold(mut good, 18.0, 15.0)
+    hold(mut over, 18.0, 15.0)
+    hold(mut big, 18.0, 15.0)
+    hold(mut cold, 18.0, 15.0)
+    assert over.tanks[0].bar < good.tanks[0].bar - 15.0
+    assert big.tanks[0].bar < good.tanks[0].bar - 10.0
+    assert cold.tanks[0].bar < good.tanks[0].bar - 15.0
+}
+
+test "gas in the BCD grows on the way up; hands off, a trimmed diver stays put" {
+    let s = at_depth(0.0)
+    hold(mut s, 20.0, 3.0)
+    let d = s.depth
+    for _ in 0..1200 { tick(mut s, 0.0, 0.0, false) }
+    assert std.f64.abs(s.depth - d) < 1.0
+    let v = bcd_volume(s)
+    s.depth = 5.0
+    assert bcd_volume(s) > v * 1.9
+}
+
+test "a 3 mm suit is too thin for Vis, a drysuit is not" {
+    let s = at_depth(3.0)
+    let dry = s.clone()
+    dry.suit = 3.0
+    dry.lead_kg = 12.0
+    for _ in 0..8 {
+        s.tanks[0].bar = 200.0
+        dry.tanks[0].bar = 200.0
+        hold(mut s, 25.0, 5.0)
+        hold(mut dry, 25.0, 5.0)
+    }
+    assert s.dead == 8.0
+    assert dry.dead == 0.0 && dry.chill == 0.0
+}
+
+test "the sea has no far wall, and a new diver has one cylinder" {
+    let s = blank()
+    assert s.tanks[0].own == 1.0 && s.tanks[1].own == 0.0
+    s.mode = 1.0
+    s.x = 5000.0
+    for _ in 0..200 { tick(mut s, 1.0, 0.0, false) }
+    assert s.x > 5001.0
+    s.mode = 0.0
+    s.coins = 230.0
+    assert buy(mut s, 1) == 1 && buy(mut s, 1) == 1 && buy(mut s, 1) == 0
+    assert s.coins == 0.0 && s.tanks[2].own == 1.0
+}
+
+test "one metre past the certified depth ends the game" {
+    let s = at_depth(0.0)
+    s.cert = cards_up_to(3)
+    hold(mut s, 17.0, 5.0)
+    assert s.dead == 0.0
+    hold(mut s, 19.0, 1.0)
+    assert s.dead == 9.0
+}
+
+test "courses, gases, boats and diving without a buddy all need the right certification" {
+    let s = blank()
+    assert enroll(mut s, 14.0, 170.0, 60.0, 0.0, 5) == 0
+    assert enroll(mut s, 30.0, 170.0, 60.0, 0.5, 3) == 0
+    assert enroll(mut s, 30.0, 170.0, 60.0, 0.0, 3) == 1
+    s.coins = 5000.0
+    // Deep Diving opens from Open Water Diver, but brings neither nitrox nor solo diving.
+    assert limit(s) == 18.0 && course(mut s, 3) == 0 && course(mut s, 8) == 0 && fly(mut s, 2) == 0
+    assert course(mut s, 5) == 1 && limit(s) == 40.0 && fill(mut s, 0, 1) == 0 && course(mut s, 11) == 0
+    assert course(mut s, 6) == 1 && fill(mut s, 0, 1) == 1 && fill(mut s, 0, 2) == 0
+    assert course(mut s, 7) == 1 && fill(mut s, 0, 2) == 1 && course(mut s, 11) == 1 && fill(mut s, 0, 4) == 1
+    // A Divemaster still needs a buddy; an independent diver needs a second cylinder too, and stops at 30 m.
+    assert course(mut s, 10) == 1
+    set_buddy(mut s, 0)
+    assert s.buddy == 1.0
+    assert course(mut s, 8) == 1
+    set_buddy(mut s, 0)
+    assert s.buddy == 1.0
+    assert buy(mut s, 1) == 1
+    set_buddy(mut s, 0)
+    assert s.buddy == 0.0 && limit(s) == 30.0
+}
+
+test "young divers stay shallower than their certification" {
+    let s = blank()
+    assert enroll(mut s, 11.0, 150.0, 40.0, 1.0, 3) == 1
+    assert limit(s) == 12.0
+    assert enroll(mut s, 13.0, 160.0, 50.0, 1.0, 4) == 1
+    assert limit(s) == 21.0
+}
+
+test "the safety stop counts on the way up only, and starts over after going back down" {
+    let s = at_depth(0.0)
+    hold(mut s, 5.0, 4.0)
+    assert s.safety == 3.0
+    hold(mut s, 12.0, 1.0)
+    hold(mut s, 5.0, 2.5)
+    assert s.safety < 2.0
+    hold(mut s, 12.0, 0.5)
+    assert s.safety == 3.0
+}
+
+test "decompression stops are fine only as long as the diver was trained for" {
+    let s = at_depth(1.0)
+    s.buddy = 1.0
+    s.tanks[0].vol = 26.0
+    s.cert = cards_up_to(9)
+    hold(mut s, 36.0, 17.0)
+    compute_plan(mut s)
+    assert s.stop > 0.0 && !overstayed(s)
+    s.cert = cards_up_to(5)
+    assert overstayed(s) && sign(s) == 2
+}
+
+/// Swims towards `x` at `depth` like a careful student until the step is over.
+fn practise(mut s: Sim, x: f64, depth: f64) {
+    let task = s.task
+    for n in 0..60000 {
+        if s.dead > 0.0 || s.task != task { return }
+        let gap = depth - s.depth
+        if n % 10 == 0 {
+            if lift(s) > 0.3 { squirt(mut s, false) }
+            if lift(s) < -0.3 { squirt(mut s, true) }
+        }
+        if n % 20 == 0 { respond(mut s, s.tanks[0].bar) }
+        let to_x = std.f64.clamp((x - s.x) * 0.5, -1.0, 1.0)
+        tick(mut s, to_x, if std.f64.abs(gap) < 0.2 { 0.0 } else { std.f64.clamp(gap * 0.5, -0.22, 0.6) }, false)
+    }
+}
+
+/// At the surface: fills the BCD, swims home and climbs out.
+fn go_home(mut s: Sim) {
+    for _ in 0..30 { squirt(mut s, true) }
+    for _ in 0..60000 {
+        if std.f64.abs(s.x - BOAT) < 5.0 { break }
+        tick(mut s, if s.x > BOAT { -1.0 } else { 1.0 }, 0.0, false)
+    }
+    tick(mut s, 0.0, 0.0, false)
+}
+
+test "a beginner earns four certifications in six sessions" {
+    let s = blank()
+    init(mut s)
+    assert enroll(mut s, 25.0, 170.0, 65.0, 0.0, 99) == 1
+    dive(mut s)
+    assert s.mode == 0.0 && study(mut s, 2) == 0
+
+    assert study(mut s, 1) == 1 && s.loc == POOL && limit(s) == 5.0
+    practise(mut s, 20.0, 2.0)
+    practise(mut s, 20.0, 2.0)
+    practise(mut s, 36.0, 2.5)
+    practise(mut s, 36.0, 2.5)
+    assert s.task == 4.0 && s.dead == 0.0
+    practise(mut s, 30.0, 0.0)
+    go_home(mut s)
+    climb(mut s)
+    assert s.passed == 1.0 && s.cert == 1.0 && s.loc == 0.0 && s.mode == 0.0
+    dive(mut s)
+    assert s.mode == 0.0
+
+    assert study(mut s, 2) == 1
+    s.bcd = 0.0
+    for _ in 0..40 { if trim(s) > 1.0 { set_lead(mut s, s.lead_kg + 1.0) } }
+    for _ in 0..200 { tick(mut s, 0.0, 0.0, false) }
+    assert s.task == 1.0
+    set_lead(mut s, s.lead_kg + 2.0)
+    practise(mut s, 25.0, 2.5)
+    set_lead(mut s, 30.0)
+    assert s.task == 2.0 && s.lead_kg < 20.0
+    practise(mut s, 36.0, 2.5)
+    practise(mut s, 42.0, 2.5)
+    practise(mut s, 14.0, 1.2)
+    assert s.task == 5.0
+    practise(mut s, 14.0, 0.0)
+    go_home(mut s)
+    climb(mut s)
+    assert s.passed == 2.0 && limit(s) == 12.0
+
+    assert study(mut s, 3) == 1 && s.loc == 0.0
+    for d in [6.0f64, 11.0, 10.5, 10.5, 5.0, 0.0] { practise(mut s, 85.0, d) }
+    go_home(mut s)
+    climb(mut s)
+    assert s.passed == 3.0 && !has(s, 2.0)
+
+    assert study(mut s, 4) == 1
+    for d in [9.0f64, 9.0, 9.0, 9.0, 5.0, 0.0] { practise(mut s, 85.0, d) }
+    go_home(mut s)
+    climb(mut s)
+    assert s.passed == 4.0 && has(s, 2.0)
+
+    assert study(mut s, 5) == 1 && limit(s) == 18.0
+    practise(mut s, 80.0, 11.0)
+    practise(mut s, 105.0, 11.0)
+    practise(mut s, 42.0, 6.0)
+    practise(mut s, 42.0, 5.0)
+    practise(mut s, 20.0, 0.0)
+    go_home(mut s)
+    climb(mut s)
+    assert s.passed == 5.0
+
+    assert set_plan(mut s, 18.0, 120.0) == 0 && set_plan(mut s, 14.0, 90.0) == 0 && set_plan(mut s, 14.0, 120.0) == 1
+    assert study(mut s, 6) == 1
+    practise(mut s, 105.0, 13.0)
+    practise(mut s, 105.0, 13.0)
+    practise(mut s, 42.0, 6.0)
+    practise(mut s, 42.0, 5.0)
+    practise(mut s, 20.0, 0.0)
+    go_home(mut s)
+    climb(mut s)
+    assert s.passed == 6.0 && limit(s) == 18.0 && s.dead == 0.0
+}
+
+test "a stopped session costs a day, not the game" {
+    let s = blank()
+    init(mut s)
+    assert enroll(mut s, 25.0, 170.0, 65.0, 0.0, 1) == 1
+    s.coins = 12.0
+    s.lead_kg = 6.0
+    assert study(mut s, 3) == 1
+    s.x = 100.0
+    s.bcd = 0.0
+    // Sinking without equalizing.
+    for _ in 0..4000 { tick(mut s, 0.0, 1.0, false) }
+    assert s.dead == 10.0
+    retry(mut s)
+    assert s.dead == 0.0 && s.mode == 0.0 && s.passed == 2.0 && s.coins == 12.0
+    assert study(mut s, 3) == 1
+}
+
+test "a buddy shares gas for a slow ascent; alone you drown" {
+    let s = at_depth(0.0)
+    hold(mut s, 17.0, 2.0)
+    s.tanks[0].bar = 0.0
+    let alone = s.clone()
+    s.buddy = 1.0
+    assert sign(s) == 5
+    hold(mut s, 5.0, 3.0)
+    hold(mut s, 0.0, 0.0)
+    hold(mut alone, 5.0, 3.0)
+    assert s.dead == 0.0
+    assert alone.dead == 5.0
+}
+
+test "the buddy signs before the harm is done, and is quiet on a good dive" {
+    let s = at_depth(0.0)
+    s.cert = cards_up_to(3)
+    s.buddy = 1.0
+    hold(mut s, 14.0, 2.0)
+    compute_plan(mut s)
+    assert sign(s) == 0
+    let low = s.clone()
+    low.tanks[0].bar = 45.0
+    assert sign(low) == 2
+    low.tanks[0].bar = 90.0
+    assert sign(low) == 9
+    low.vx = -20.0
+    assert sign(low) == 0
+    let up = s.clone()
+    up.vy = -14.0
+    assert sign(up) == 3
+    let sinking = s.clone()
+    while sinking.dead == 0.0 && sign(sinking) != 4 { tick(mut sinking, 0.0, 1.0, false) }
+    assert sinking.dead == 0.0 && limit(sinking) - sinking.depth > 1.0
+    hold(mut s, 5.0, 0.0)
+    compute_plan(mut s)
+    assert sign(s) == 6
+}
+
+test "body fat differs between the sexes, so lead does too" {
+    let man = blank()
+    man.male = 1.0
+    let woman = blank()
+    woman.male = 0.0
+    assert needed(woman) > needed(man) + 0.5 && needed(woman) < needed(man) + 3.0
+}
+
+test "lingering on the reef silts the view and costs coins; hovering over it does not" {
+    let s = at_depth(0.0)
+    s.x = 100.0
+    let bed = seabed(0, 100.0)
+    let sit = s.clone()
+    let quick = s.clone()
+    let hover = s.clone()
+    // The heavy diver lies down, the other two float 0.7 m and 2 m up.
+    sit.lead_kg = 12.0
+    sit.depth = bed - 0.6
+    for _ in 0..1200 { tick(mut sit, 0.0, 0.0, false) }
+    assert sit.silt > 0.5 && sit.dead == 0.0
+    hold(mut hover, bed - 2.0, 1.0)
+    assert hover.silt == 0.0 && hover.coral == 0.0
+    quick.lead_kg = 12.0
+    quick.buddy = 1.0
+    quick.depth = bed - 0.6
+    for _ in 0..200 { tick(mut quick, 0.0, 0.0, false) }
+    assert sign(quick) == 11 && quick.coral == 0.0
+
+    // Nothing can be picked up in the cloud, but it can once the sand settles.
+    sit.x = place(sit.seed, 4)
+    sit.depth = seabed(0, sit.x) - 2.0
+    sit.lead_kg = 5.0
+    let murky = sit.clone()
+    let had = murky.carry
+    tick(mut murky, 0.0, 0.0, false)
+    assert murky.carry == had
+    sit.silt = 0.0
+    tick(mut sit, 0.0, 0.0, false)
+    assert sit.carry > had
+
+    // The fee comes out of the finds and never leaves a debt.
+    let poor = sit.clone()
+    poor.carry = 3.0
+    for d in 0..2 {
+        let out = if d == 0 { sit.clone() } else { poor.clone() }
+        let all = out.carry
+        let cost = fee(out)
+        assert cost > 0.0 && cost <= all
+        out.depth = 0.0
+        out.x = BOAT
+        assert climb(mut out) == 1 && out.coins == all - cost
+    }
+}
+
+test "kicking hard costs more gas the longer it lasts, and a rest brings the breath back" {
+    let s = at_depth(0.0)
+    hold(mut s, 10.0, 0.5)
+    let used: [f64; 3] = [0.0; 3]
+    for leg in 0..3 {
+        let before = s.tanks[0].bar
+        for _ in 0..400 {
+            s.depth = 10.0
+            s.vy = 0.0
+            tick(mut s, 1.0, 0.0, true)
+        }
+        used[leg] = before - s.tanks[0].bar
+    }
+    assert used[1] > used[0] * 1.3 && used[2] > used[1] * 1.2
+    assert s.work > 0.9 && s.dead == 0.0
+    s.buddy = 1.0
+    assert sign(s) == 3
+    hold(mut s, 10.0, 2.0)
+    assert s.work == 0.0
+}
+
+test "gas left from the last dive shortens the next one" {
+    let s = at_depth(0.0)
+    let fresh = no_stop_at(s, 18.0)
+    assert fresh > 40.0 && no_stop_at(s, 30.0) < fresh
+    hold(mut s, 18.0, 30.0)
+    assert no_stop_at(s, 18.0) < fresh
+}
+
+test "an emptied site has something new within reach on every dive" {
+    let s = blank()
+    s.cert = cards_up_to(3)
+    for _ in 0..20 {
+        s.items = [1.0; 12]
+        dive(mut s)
+        let found: u32 = 0
+        for i in 0..12 {
+            if s.items[i] == 0.0 {
+                found += 1
+                assert i > 0 && seabed(0, place(s.seed, i)) <= 18.0
+            }
+        }
+        assert found == 3
+        assert climb(mut s) == 1
+    }
+}
+
+test "a marker buoy goes up from 3 to 30 m, steadies the diver and brings the boat" {
+    let s = blank()
+    s.coins = 60.0
+    assert buy(mut s, 4) == 1 && buy(mut s, 4) == 0 && s.coins == 0.0
+    s.loc = 1.0
+    s.buddy = 1.0
+    dive(mut s)
+    s.x = 120.0
+    assert shoot(mut s) == 0 && climb(mut s) == 0
+    s.depth = 31.0
+    assert shoot(mut s) == 0
+    s.depth = 5.0
+    let before = s.tanks[0].bar
+    assert shoot(mut s) == 1 && shoot(mut s) == 0
+    assert s.tanks[0].bar < before && s.tanks[0].bar > before - 2.0
+
+    // One kilo too light: the line holds what breathing alone cannot.
+    s.bcd = 0.0
+    s.lead_kg = 0.0
+    s.lead_kg = lift(s) - 1.0
+    let free = s.clone()
+    free.smb = 1.0
+    for _ in 0..400 {
+        tick(mut s, 0.0, 0.0, false)
+        tick(mut free, 0.0, 0.0, false)
+    }
+    assert std.f64.abs(s.depth - 5.0) < 0.3 && free.depth < 4.0
+
+    s.depth = 0.0
+    assert climb(mut s) == 1
+    dive(mut s)
+    assert s.smb == 1.0
+}
+
+test "a night dive takes a torch, and its finds are worth more" {
+    let s = blank()
+    s.clock = 1200.0
+    dive(mut s)
+    assert s.mode == 0.0 && study(mut s, 3) == 0
+    s.coins = 90.0
+    assert buy(mut s, 2) == 1 && s.torch == 1.0
+    dive(mut s)
+    assert s.mode == 1.0
+    s.x = place(s.seed, 4)
+    s.depth = seabed(0, s.x) - 2.0
+    let day = s.clone()
+    day.clock = 600.0
+    tick(mut s, 0.0, 0.0, false)
+    tick(mut day, 0.0, 0.0, false)
+    assert day.carry > 0.0 && s.carry == std.f64.round(day.carry * 1.5)
+}
+
+test "a real dive pays, and keeping to the briefing pays more" {
+    let s = blank()
+    s.lead_kg = 5.0
+    dive(mut s)
+    s.items = [1.0; 12]
+    s.x = 90.0
+    s.depth = 14.0
+    hold(mut s, 14.0, 9.0)
+    assert earned(s) == 0.0
+    hold(mut s, 14.0, 2.0)
+    // No safety stop yet.
+    assert earned(s) == 10.0
+    let hasty = s.clone()
+    hasty.safety = 0.0
+    hasty.broke = 4.0
+    assert earned(hasty) == 10.0
+    let empty = s.clone()
+    empty.safety = 0.0
+    empty.tanks[0].bar = 49.0
+    assert earned(empty) == 10.0
+    s.safety = 0.0
+    s.stop = 0.0
+    assert earned(s) == 60.0
+    s.depth = 0.0
+    s.x = BOAT
+    let before = s.coins
+    let cost = fee(s)
+    let found = s.carry
+    assert climb(mut s) == 1 && s.coins == before + found - cost + 60.0
+}
+
+test "the forecast of the cold matches the dive" {
+    let s = at_depth(3.0)
+    let warn = cold_in(s, 0, 25.0, 0.35)
+    let thick = cold_in(s, 2, 25.0, 0.35)
+    assert warn > 3.0 && thick > warn * 1.5 && cold_in(s, 3, 25.0, 0.35) == 999.0
+    s.chill = 0.0
+    hold(mut s, 25.0, warn)
+    assert s.dead == 0.0 && std.f64.abs(s.chill - 0.35) < 0.06
+}
+
+test "a wobble upwards is forgiven, a fast ascent is not" {
+    let s = at_depth(3.0)
+    s.depth = 20.0
+    for _ in 0..80 { review(mut s, 15.0) }
+    review(mut s, 5.0)
+    for _ in 0..80 { review(mut s, 15.0) }
+    assert met(s, 4)
+    for _ in 0..80 { review(mut s, 15.0) }
+    assert !met(s, 4)
+}

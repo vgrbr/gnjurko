@@ -1,0 +1,14 @@
+Package {
+    name: "scuba"
+    version: "0.1.0"
+    ffi: Ffi {
+        symbols: [
+            "init", "step", "plan", "dive", "climb", "skip", "fly", "fill", "buy", "use_gas",
+            "bottom", "item_x", "item_value", "mix_info", "gear_cost", "fare", "tissue",
+            "enroll", "set_lead", "wear", "suit_cost", "puff", "set_metal",
+            "course", "set_buddy", "buddy_sign", "cert_info", "reef_fee", "no_stop_at",
+            "cards", "study", "set_plan", "act", "retry", "depth_limit", "lesson_limit", "lesson_time",
+            "float_check", "stops_past_training", "shoot", "is_dark", "kept", "wage", "cold_in",
+        ]
+    }
+}
