@@ -12,11 +12,19 @@ pub fn init(mut s: Sim) {
 /// `row` of `CERT` with everything that must come before it, as bits.
 fn cards_up_to(row: u64) -> f64 {
     let set = std.f64.exp2(row.to_f64())
-    // What a row needs always stands above it, so one pass from the bottom finds it all.
-    for k in 0..ROWS {
-        let i = ROWS - 1 - k
-        if bit(set, i.to_f64()) {
-            for j in 3..5 { if CERT[i][j] >= 0.0 { set = with_card(set, CERT[i][j]) } }
+    let changed = true
+    while changed {
+        changed = false
+        for i in 0..ROWS {
+            if bit(set, i.to_f64()) {
+                for j in 3..5 {
+                    let req = CERT[i][j]
+                    if req >= 0.0 && !bit(set, req) {
+                        set = with_card(set, req)
+                        changed = true
+                    }
+                }
+            }
         }
     }
     set
@@ -35,7 +43,12 @@ pub fn enroll(mut s: Sim, age: f64, height: f64, weight: f64, male: f64, cert: u
     if !ok || s.mode == 1.0 { return 0 }
     if row < ROWS && age < CERT[row][1] { return 0 }
     s.cert = if row < ROWS { cards_up_to(row) } else { 0.0 }
-    s.passed = if has(s, 3.0) { 6.0 } else if has(s, 2.0) { 4.0 } else if has(s, 1.0) { 2.0 } else if has(s, 0.0) { 1.0 } else { 0.0 }
+    s.passed = if has(s, 3.0) { 6.0 } else if has(s, 2.0) { 4.0 } else if has(s, 1.0) { 3.0 } else if has(s, 0.0) { 1.0 } else { 0.0 }
+    let logged: f64 = 0.0
+    for i in 0..ROWS {
+        if has(s, i.to_f64()) { logged = std.f64.max(logged, CERT[i][5]) }
+    }
+    s.dives = std.f64.max(s.dives, logged)
     s.male = male
     s.buddy = 1.0
     s.age = age
@@ -51,7 +64,7 @@ pub fn course(mut s: Sim, i: u32) -> u32 {
     if s.mode == 1.0 || s.dead > 0.0 || row < 4 || row >= ROWS || has(s, i.to_f64()) { return 0 }
     let c = CERT[row]
     for j in 3..5 { if c[j] >= 0.0 && !has(s, c[j]) { return 0 } }
-    if s.age < c[1] || s.coins < c[2] { return 0 }
+    if s.age < c[1] || s.coins < c[2] || s.dives < c[5] { return 0 }
     s.coins -= c[2]
     wait(mut s, 4320.0, SURFACE)
     s.cert = with_card(s.cert, i.to_f64())
@@ -196,7 +209,7 @@ pub fn stops_past_training(s: Sim) -> u32 { if overstayed(s) { 1 } else { 0 } }
 @export("buddy_sign")
 pub fn buddy_sign(s: Sim) -> u32 { sign(s) }
 
-/// `k`: 0 depth limit, 1 youngest age, 2 course price, 3 and 4 rows needed first.
+/// `k`: 0 depth limit, 1 youngest age, 2 course price, 3 and 4 rows needed first, 5 logged dives needed.
 @export("cert_info")
 pub fn cert_info(i: u32, k: u32) -> f64 { CERT[i.to_u64()][k.to_u64()] }
 
@@ -315,7 +328,7 @@ pub fn climb(mut s: Sim) -> u32 {
     s.mode = 0.0
     if s.max_depth > 1.0 && s.loc != POOL {
         s.since = 0.0
-        s.dives += 1.0
+        if met(s, 0) { s.dives += 1.0 }
     }
     s.coins += s.carry - fee(s) + earned(s)
     if s.carry_relic > 0.0 { s.relics += std.f64.exp2(s.loc) }

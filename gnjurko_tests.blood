@@ -293,21 +293,56 @@ test "courses, gases, boats and diving without a buddy all need the right certif
     assert enroll(mut s, 30.0, 170.0, 60.0, 0.5, 3) == 0
     assert enroll(mut s, 30.0, 170.0, 60.0, 0.0, 3) == 1
     s.coins = 5000.0
-    // Deep Diving opens from Open Water Diver, but brings neither nitrox nor solo diving.
-    assert limit(s) == 18.0 && course(mut s, 3) == 0 && course(mut s, 8) == 0 && fly(mut s, 2) == 0
+    // Deep Diving needs 4 logged dives, while Advanced Adventurer opens right after Open Water.
+    assert limit(s) == 18.0 && course(mut s, 3) == 0 && course(mut s, 5) == 0 && course(mut s, 8) == 0 && fly(mut s, 2) == 0
+    assert course(mut s, 4) == 1 && limit(s) == 30.0
+    s.dives = 4.0
     assert course(mut s, 5) == 1 && limit(s) == 40.0 && fill(mut s, 0, 1) == 0 && course(mut s, 11) == 0
     assert course(mut s, 6) == 1 && fill(mut s, 0, 1) == 1 && fill(mut s, 0, 2) == 0
-    assert course(mut s, 7) == 1 && fill(mut s, 0, 2) == 1 && course(mut s, 11) == 1 && fill(mut s, 0, 4) == 1
-    // A Divemaster still needs a buddy; an independent diver needs a second cylinder too, and stops at 30 m.
+    assert course(mut s, 7) == 1 && fill(mut s, 0, 2) == 1 && course(mut s, 11) == 0
+    // Extended Range and Dive Guide need 10 logged dives; Independent Diving needs 15.
+    s.dives = 10.0
+    assert course(mut s, 11) == 1 && fill(mut s, 0, 4) == 1
+    // A Dive Guide still needs a buddy; an independent diver needs a second cylinder too, and stops at 30 m.
     assert course(mut s, 10) == 1
     set_buddy(mut s, 0)
     assert s.buddy == 1.0
+    assert course(mut s, 8) == 0
+    s.dives = 15.0
     assert course(mut s, 8) == 1
     set_buddy(mut s, 0)
     assert s.buddy == 1.0
     assert buy(mut s, 1) == 1
     set_buddy(mut s, 0)
     assert s.buddy == 0.0 && limit(s) == 30.0
+}
+
+test "enrolling seeds logged dives, and only real dives count towards courses" {
+    let pro = blank()
+    assert enroll(mut pro, 15.0, 170.0, 60.0, 1.0, 10) == 1
+    assert pro.dives == 10.0
+    let tech = blank()
+    assert enroll(mut tech, 30.0, 170.0, 60.0, 0.0, 14) == 1
+    assert tech.dives == 20.0
+
+    let s = blank()
+    init(mut s)
+    assert enroll(mut s, 25.0, 170.0, 65.0, 0.0, 3) == 1
+    s.lead_kg = 5.0
+    // A brief dip resets the no-fly clock but does not count as a logged dive.
+    dive(mut s)
+    s.x = 100.0
+    hold(mut s, 8.0, 2.0)
+    hold(mut s, 0.0, 0.0)
+    s.x = BOAT
+    assert climb(mut s) == 1 && s.since == 0.0 && s.dives == 0.0
+    // Deeper than 5 m for 10+ minutes counts as a logged dive.
+    dive(mut s)
+    s.x = 100.0
+    hold(mut s, 10.0, 11.0)
+    hold(mut s, 0.0, 0.0)
+    s.x = BOAT
+    assert climb(mut s) == 1 && s.dives == 1.0
 }
 
 test "young divers stay shallower than their certification" {
@@ -403,13 +438,15 @@ test "a beginner earns four certifications in six sessions" {
     practise(mut s, 14.0, 0.0)
     go_home(mut s)
     climb(mut s)
-    assert s.passed == 2.0 && limit(s) == 12.0
+    assert s.passed == 2.0 && !has(s, 1.0) && limit(s) == 5.0
+    dive(mut s)
+    assert s.mode == 0.0
 
     assert study(mut s, 3) == 1 && s.loc == 0.0
     for d in [6.0f64, 11.0, 10.5, 10.5, 5.0, 0.0] { practise(mut s, 85.0, d) }
     go_home(mut s)
     climb(mut s)
-    assert s.passed == 3.0 && !has(s, 2.0)
+    assert s.passed == 3.0 && has(s, 1.0) && !has(s, 2.0) && limit(s) == 12.0
 
     assert study(mut s, 4) == 1
     for d in [9.0f64, 9.0, 9.0, 9.0, 5.0, 0.0] { practise(mut s, 85.0, d) }
@@ -445,15 +482,15 @@ test "a stopped session costs a day, not the game" {
     assert enroll(mut s, 25.0, 170.0, 65.0, 0.0, 1) == 1
     s.coins = 12.0
     s.lead_kg = 6.0
-    assert study(mut s, 3) == 1
+    assert s.passed == 3.0 && study(mut s, 4) == 1
     s.x = 100.0
     s.bcd = 0.0
     // Sinking without equalizing.
     for _ in 0..4000 { tick(mut s, 0.0, 1.0, false) }
     assert s.dead == 10.0
     retry(mut s)
-    assert s.dead == 0.0 && s.mode == 0.0 && s.passed == 2.0 && s.coins == 12.0
-    assert study(mut s, 3) == 1
+    assert s.dead == 0.0 && s.mode == 0.0 && s.passed == 3.0 && s.coins == 12.0
+    assert study(mut s, 4) == 1
 }
 
 test "a buddy shares gas for a slow ascent; alone you drown" {
