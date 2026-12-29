@@ -28,14 +28,6 @@ blood test     # the dive rules
 
 English text in `index.html` is marked ``tr`like this` `` and is also the key in `bs.json`. After changing text, run `./build.sh`: it lists every missing or outdated translation. `node words.mjs` prints all keys.
 
-## Deploy
-
-```sh
-./build.sh && npx wrangler@4 deploy
-```
-
-This puts `dist/` on Cloudflare. The first time, run `npx wrangler@4 login`. In a fork, change the domain in `wrangler.jsonc`. GitHub Actions only tests and builds.
-
 ## License
 
 [MIT](LICENSE)

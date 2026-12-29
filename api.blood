@@ -114,17 +114,36 @@ fn respond(mut s: Sim, v: f64) {
     if s.school * 10.0 + s.task != 42.0 || std.f64.abs(v - s.tanks[0].bar) <= 15.0 { s.done = 1.0 }
 }
 
-/// After a stopped session: a night's rest, a fresh cylinder and another try.
+/// Nobody was hurt: the instructor stopped the session, or the diver went past their limit.
+fn called(s: Sim) -> bool { s.dead > 0.0 && (s.school > 0.0 || s.dead == 9.0) }
+
+@export("called_off")
+pub fn called_off(s: Sim) -> u32 { if called(s) { 1 } else { 0 } }
+
+/// Free air for the back cylinder, and for side cylinders that hold air. Bought gas stays, except in an opened back cylinder.
+fn top_up(mut s: Sim) {
+    for i in 0..4 {
+        let t = s.tanks[i]
+        if t.own > 0.0 && t.bar < 200.0 && (i == 0 || (t.o2 == 0.21 && t.he == 0.0)) {
+            s.tanks[i].o2 = 0.21
+            s.tanks[i].he = 0.0
+            s.tanks[i].bar = 200.0
+        }
+    }
+}
+
+/// After a dive that was called off: a night's rest at the same place, fresh air and another try. The finds are lost.
 @export("retry")
 pub fn retry(mut s: Sim) {
-    if s.dead == 0.0 || s.school == 0.0 { return }
+    if !called(s) { return }
+    if s.school == 0.0 { restock(mut s) }
     let new = blank()
     s.n2 = new.n2
     s.he = new.he
     s.dead = 0.0
     s.mode = 0.0
     s.school = 0.0
-    s.loc = 0.0
+    if s.loc == POOL { s.loc = 0.0 }
     s.depth = 0.0
     s.bubble = 0.0
     s.cns = 0.0
@@ -135,9 +154,10 @@ pub fn retry(mut s: Sim) {
     s.chill = 0.0
     s.gf = 0.0
     s.carry = 0.0
+    s.carry_relic = 0.0
     s.since = 1.0e6
     s.clock += 1440.0
-    s.tanks[0].bar = 200.0
+    top_up(mut s)
 }
 
 /// 1 if point `i` of the briefing was kept, see `met`.
@@ -328,6 +348,7 @@ pub fn fly(mut s: Sim, loc: u32) -> u32 {
     wait(mut s, 480.0, CABIN)
     s.loc = loc.to_f64()
     restock(mut s)
+    top_up(mut s)
     1
 }
 
