@@ -125,9 +125,7 @@ fn review(mut s: Sim, rate: f64) {
     // A wobble is no fast ascent: it takes 6 seconds on end.
     s.rush = if rate > 10.5 && s.depth >= 0.3 { s.rush + DT } else { 0.0 }
     if !bit(s.broke, 2.0) && s.rush > 0.1 { s.broke += 4.0 }
-    // pO2 up to 1.6 is only for deco stops (and shallow resting offgassing on rich deco gas).
-    let at_deco = (s.stop > 0.0 && s.depth <= s.stop + 1.2) || (s.tanks[s.gas.to_u64()].o2 >= 0.5 && s.depth <= 6.5 && s.max_depth > 10.0)
-    if !bit(s.broke, 0.0) && s.ppo2 > (if at_deco { 1.62 } else { 1.42 }) { s.broke += 1.0 }
+    if !bit(s.broke, 0.0) && s.ppo2 > oxygen_limit(s, s.tanks[s.gas.to_u64()].o2) { s.broke += 1.0 }
     if !bit(s.broke, 1.0) && s.stop > 0.0 && (stops_allowed(s) == 0.0 || overstayed(s) || s.depth < s.stop - 0.6) { s.broke += 2.0 }
 }
 

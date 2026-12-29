@@ -663,5 +663,6 @@
  "Cylinders": "Boce",
  "BCD, buoyancy compensating device": "BCD, kompenzator plovnosti",
  "Let gas out of the BCD": "Ispusti plin iz BCD-a",
- "Add gas to the BCD": "Dodaj plin u BCD"
+ "Add gas to the BCD": "Dodaj plin u BCD",
+ "Your browser could not save the game. Progress will be lost when you close this page.": "Preglednik nije mogao sačuvati igru. Napredak će se izgubiti kad zatvoriš ovu stranicu."
 }

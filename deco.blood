@@ -58,7 +58,13 @@ fn no_stop(t0: Tissues, depth: f64, o2: f64, he: f64, gf: f64) -> f64 {
     if ceiling(t, gf) <= 0.0 { 99.0 } else { std.f64.max(m - 1.0, 0.0) }
 }
 
-/// The carried cylinder with the most oxygen that is safe to breathe at `depth` and still has gas.
+/// Most pO2 the briefing allows here on a gas with `o2`: 1.6 is only for deco stops, and for shallow
+/// resting on rich deco gas. Needs a fresh `stop`.
+fn oxygen_limit(s: Sim, o2: f64) -> f64 {
+    if (s.stop > 0.0 && s.depth <= s.stop + 1.2) || (o2 >= 0.5 && s.depth <= 6.5 && s.max_depth > 10.0) { 1.62 } else { 1.42 }
+}
+
+/// The carried cylinder with the most oxygen that is safe to breathe at a stop at `depth` and still has gas.
 fn best_gas_from(s: Sim, bars: [f64; 4], depth: f64) -> u64 {
     let best = s.gas.to_u64()
     let top: f64 = 0.0
@@ -73,8 +79,19 @@ fn best_gas_from(s: Sim, bars: [f64; 4], depth: f64) -> u64 {
     best
 }
 
-fn best_gas(s: Sim, depth: f64) -> u64 {
-    best_gas_from(s, [s.tanks[0].bar, s.tanks[1].bar, s.tanks[2].bar, s.tanks[3].bar], depth)
+/// The cylinder worth switching to right now, or -1. It never suggests a gas that breaks the briefing.
+fn better_gas(s: Sim) -> f64 {
+    let best: f64 = -1.0
+    let top = s.tanks[s.gas.to_u64()].o2 + 0.05
+    for i in 0..4 {
+        let t = s.tanks[i]
+        let pp = t.o2 * ambient(s.depth)
+        if t.own > 0.0 && t.bar > 5.0 && pp >= 0.18 && pp <= oxygen_limit(s, t.o2) && t.o2 > top {
+            top = t.o2
+            best = i.to_f64()
+        }
+    }
+    best
 }
 
 /// What the dive computer shows: no-stop time, or the next stop and total time to surface.
@@ -86,8 +103,6 @@ fn compute_plan(mut s: Sim) {
     s.ndl = no_stop(t, s.depth, g.o2, g.he, GF)
     s.stop = 0.0
     s.stop_min = 0.0
-    let best = best_gas_from(s, bars, s.depth)
-    s.hint = if s.tanks[best].o2 > g.o2 + 0.05 && s.ndl < 99.0 { best.to_f64() } else { -1.0 }
     let d = std.f64.ceil(s.depth / 3.0) * 3.0
     let total: f64 = 0.0
     while d > 0.0 {
@@ -112,6 +127,7 @@ fn compute_plan(mut s: Sim) {
         d -= 3.0
     }
     s.tts = std.f64.ceil(total)
+    s.hint = if s.ndl < 99.0 { better_gas(s) } else { -1.0 }
 }
 
 // ── Physiology ───────────────────────────────────────────────────────────────

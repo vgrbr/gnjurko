@@ -297,7 +297,11 @@ const mod=(o2,p)=>Math.floor((p/o2-1.013)/.1005+.2)
 const range=(o2,he)=>o2<.18?tr`${Math.ceil((.18/o2-1.013)/.1005)} to ${mod(o2,1.4)} m`:tr`to ${Math.min(mod(o2,o2>=.5?1.6:1.4),he?999:40)} m`
 const mins=m=>`${Math.floor(m)}:${String(Math.floor(m%1*60)).padStart(2,'0')}`
 // A dive that was called off is saved as if the diver had already gone on, so a reload on the last page loses nothing.
-const save=()=>{try{if(S.dead&&!W.called_off(ptr))return localStorage.removeItem(KEY);const now=A.slice();if(S.dead)W.retry(ptr);localStorage.setItem(KEY,JSON.stringify([...A]));A.set(now)}catch{}}
+// After a death that is the new start, so the training survives a reload too.
+const reborn=()=>{const{age,height,weight,male,cert,passed,dives}=S;W.init(ptr);W.enroll(ptr,age,height,weight,male,99);sync();for(const[k,v]of Object.entries({cert,passed,dives}))A[HEAD+FIELDS.indexOf(k)]=v;W.plan(ptr);sync()}
+const save=()=>{sync();const now=A.slice();try{if(S.dead)W.called_off(ptr)?W.retry(ptr):reborn();sync();localStorage.setItem(KEY,JSON.stringify([...A]))}
+  catch{const t=tr`Your browser could not save the game. Progress will be lost when you close this page.`;if(!note.includes(t))note+=' '+t}
+  finally{sync();A.set(now);sync()}}
 // Kept beside the save, and longer than it: the diver's name, the logbook, and the dive under way.
 const NAME='gnjurko-name',BOOK='gnjurko-log',DIVE='gnjurko-dive'
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}}, write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}
@@ -485,7 +489,7 @@ const prepare=n=>{if(W.is_dark(ptr)&&(n>2||!n&&!S.torch)){note=n?tr`Lessons in t
   const rows=GEARUP();fault=Math.floor(Math.random()*(rows.length+3));if(fault>=rows.length||fault===1&&!S.lead_kg)fault=-1
   brief();$('brief').showModal();$('brief').scrollTop=0;$('b-go').focus({preventScroll:true})}
 $('godive').onclick=guard(()=>prepare(S.passed<6?S.passed+1:0));$('free').onclick=guard(()=>prepare(0))
-$('b-rows').onchange=guard(()=>{if($('p-depth')&&$('p-turn')){W.set_plan(ptr,+$('p-depth').value,+$('p-turn').value);sync();brief()}})
+$('b-rows').onchange=guard(()=>{if($('p-depth')&&$('p-turn')){W.set_plan(ptr,+$('p-depth').value,+$('p-turn').value,study===6?1:0);sync();brief()}})
 const mend=lead=>{const[h,,,fix]=GEARUP()[fault];seen=fault;fault=-1;told=`${lead} ${h}: ${fix}`}
 $('b-rows').onclick=guard(e=>{const f=e.target.closest('[data-fix]');if(f){const[a,v]=f.dataset.fix.split(' ');if(a==='gas')W.use_gas(ptr,+v);else if(a==='air')W.fill(ptr,+v,0);else if(a==='lead')W.set_lead(ptr,S.lead_kg+ +v);W.plan(ptr);sync();save();layout();brief();return}
   const b=e.target.closest('[data-r]');if(!b)return;const i=+b.dataset.r
@@ -499,7 +503,7 @@ function debrief(e){
   $('b-go').textContent=tr`Done`;$('b-back').hidden=true;$('brief').showModal();$('brief').scrollTop=0;$('b-go').focus({preventScroll:true})}
 $('b-go').onclick=guard(()=>{
   if(stepNo===9){$('brief').close();return}
-  if(!stepNo&&$('p-depth')&&$('p-turn'))W.set_plan(ptr,+$('p-depth').value,+$('p-turn').value);
+  if(!stepNo&&$('p-depth')&&$('p-turn'))W.set_plan(ptr,+$('p-depth').value,+$('p-turn').value,study===6?1:0);
   if(stepNo<2&&!(study&&study<3)){stepNo++;told='';brief();$('brief').scrollTop=0;return}
   if(fault>=0&&stepNo===2){mend(S.buddy?tr`Your buddy stops you.`:tr`Your second look finds it.`);mood=10;brief();return}
   $('brief').close();plunge()})
@@ -517,7 +521,7 @@ $('dusk').onclick=guard(()=>{const h=S.clock/60%24,was=W.is_dark(ptr);W.skip(ptr
 $('hour').onclick=rest(1);$('day').onclick=rest(24)
 let sure=0
 $('reset').onclick=()=>{if(Date.now()-sure<4000){name='';logs=[];try{[NAME,BOOK].forEach(k=>localStorage.removeItem(k))}catch{};fresh();drawLog()}else{sure=Date.now();$('reset').textContent=tr`Erase this game?`;setTimeout(()=>$('reset').textContent=tr`Start over`,4000)}}
-const fresh=(ask=true)=>{const me=S&&[S.age,S.height,S.weight,S.male],cards=S&&[S.cert,S.passed,S.dives];try{localStorage.removeItem(KEY)}catch{};try{W.init(ptr);if(!ask){W.enroll(ptr,...me,99);sync();A[HEAD+FIELDS.indexOf('cert')]=cards[0];A[HEAD+FIELDS.indexOf('passed')]=cards[1];A[HEAD+FIELDS.indexOf('dives')]=cards[2]}W.plan(ptr);sync()}catch{location.reload();return}won=broken=false;cur=null;note=tr`A new start, with one cylinder of air. Your training stays with you.`;$('end').hidden=true;layout();scrollTo(0,0)}
+const fresh=(ask=true)=>{try{localStorage.removeItem(KEY)}catch{};try{if(ask){W.init(ptr);W.plan(ptr);sync()}else reborn()}catch{location.reload();return}won=broken=false;cur=null;note=tr`A new start, with one cylinder of air. Your training stays with you.`;if(!ask)save();$('end').hidden=true;layout();scrollTo(0,0)}
 $('again').onclick=()=>{if(!broken&&S?.dead&&W.called_off(ptr)){note=S.school?tr`A good night’s sleep, and a fresh cylinder.`:tr`No coins this time. You slept well, and your air is topped up.`;W.retry(ptr);sync();$('end').hidden=true;save();layout();scrollTo(0,0)}else if(S&&!S.dead&&!broken)$('end').hidden=true;else fresh(!S?.age)}
 $('w-go').onclick=guard(()=>{const w=$('w-name');w.value=w.value.trim();if(!w.reportValidity())return
   if($('who').classList.contains('only')){write(NAME,name=w.value);layout();drawLog();return}
@@ -647,7 +651,7 @@ function hud(rate,now){
   const near=Math.abs(S.x-BOAT)<=8,up=S.depth<=.5;pick=S.smb===2&&!S.school;$('out').hidden=!((near||pick)&&up);$('out').textContent=pick&&!near?tr`Board the boat`:tr`Climb out`
   $('share').hidden=S.rescue!==1
   $('buoy').hidden=!(S.smb===1&&!S.school&&S.depth>=3&&S.depth<=15&&S.max_depth>S.depth+2)
-  const home=SITES[S.loc].from,turn=S.school?100:S.plan_turn
+  const home=SITES[S.loc].from,turn=S.school&&S.school<6?100:S.plan_turn
   const down=S.touch>.1&&W.bottom(S.loc,S.x)-S.depth<1
   const [msg,bad]=t.bar<=0&&S.depth>=.3?[S.buddy?tr`Out of gas! Switch cylinder, or breathe from your buddy and go up`:tr`Out of gas! Switch cylinder or get to the surface`,1]
     :S.rescue===1?[tr`Your buddy is out of gas! Press F to share your spare mouthpiece`,1]

@@ -466,7 +466,7 @@ test "a beginner earns four certifications in six sessions" {
     climb(mut s)
     assert s.passed == 5.0
 
-    assert set_plan(mut s, 18.0, 120.0) == 0 && set_plan(mut s, 14.0, 90.0) == 0 && set_plan(mut s, 14.0, 120.0) == 1
+    assert set_plan(mut s, 18.0, 120.0, 1) == 0 && set_plan(mut s, 14.0, 90.0, 1) == 0 && set_plan(mut s, 14.0, 120.0, 1) == 1
     assert study(mut s, 6) == 1
     practise(mut s, 105.0, 13.0)
     practise(mut s, 105.0, 13.0)
@@ -808,7 +808,7 @@ test "stress and rescue: sharing gas doubles consumption and pays a rescue bonus
     assert has(dg, 15.0) && has(dg, 5.0) && has(dg, 3.0)
 
     // Certified divers can set a dive plan up to their certification limit.
-    assert set_plan(mut dg, 35.0, 130.0) == 1 && set_plan(mut dg, 45.0, 130.0) == 0
+    assert set_plan(mut dg, 35.0, 130.0, 0) == 1 && set_plan(mut dg, 45.0, 130.0, 0) == 0
 
     let s = at_depth(0.0)
     s.buddy = 1.0
@@ -845,4 +845,39 @@ test "stress and rescue: sharing gas doubles consumption and pays a rescue bonus
     let cost = fee(s)
     assert climb(mut s) == 1
     assert s.coins == coins_before + found - cost + earned(s) + TIP + RESCUE_BONUS
+}
+
+test "the computer never suggests a gas that breaks the briefing" {
+    let s = at_depth(1.0)
+    s.tanks[1] = Tank { own: 1.0, o2: 0.32, he: 0.0, vol: 11.0, bar: 200.0 }
+    s.max_depth = 38.0
+    s.depth = 38.0
+    compute_plan(mut s)
+    assert s.hint == -1.0
+    s.depth = 32.0
+    compute_plan(mut s)
+    assert s.hint == 1.0
+    // Rich gas past 1.4 is fine at a stop, and only there.
+    s.tanks[1].o2 = 0.5
+    s.depth = 21.0
+    s.stop = 21.0
+    assert better_gas(s) == 1.0
+    s.stop = 0.0
+    assert better_gas(s) == -1.0
+}
+
+test "a lean child can float in the second lesson" {
+    let s = blank()
+    init(mut s)
+    assert enroll(mut s, 10.0, 140.0, 32.0, 1.0, 0) == 1
+    assert study(mut s, 2) == 1 && s.lead_kg == 0.0 && trim(s) >= 0.0
+}
+
+test "a dive for fun before graduation follows the diver's limit, not lesson six" {
+    let s = blank()
+    init(mut s)
+    assert enroll(mut s, 11.0, 150.0, 45.0, 0.0, 1) == 1
+    assert set_plan(mut s, 10.0, 150.0, 0) == 1 && s.plan_depth == 10.0 && s.plan_turn == 150.0
+    assert set_plan(mut s, 12.0, 150.0, 0) == 1 && set_plan(mut s, 13.0, 150.0, 0) == 0
+    assert set_plan(mut s, 10.0, 150.0, 1) == 0 && set_plan(mut s, 12.0, 150.0, 1) == 0
 }
