@@ -347,7 +347,7 @@ pub fn climb(mut s: Sim) -> u32 {
     }
     s.coins += s.carry - fee(s) + earned(s) + (if s.rescue == 3.0 { RESCUE_BONUS } else { 0.0 })
     if s.carry_relic > 0.0 { s.relics = with_card(s.relics, s.loc) }
-    if has(s, 10.0) && s.buddy == 1.0 && s.school == 0.0 && s.max_depth > 5.0 && s.coral == 0.0 { s.coins += TIP }
+    if has(s, 10.0) && s.buddy == 1.0 && s.school == 0.0 && clean(s) && s.coral == 0.0 { s.coins += TIP }
     s.carry = 0.0
     s.carry_relic = 0.0
     if s.school > 0.0 { hand_in(mut s) }

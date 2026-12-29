@@ -664,5 +664,8 @@
  "BCD, buoyancy compensating device": "BCD, kompenzator plovnosti",
  "Let gas out of the BCD": "Ispusti plin iz BCD-a",
  "Add gas to the BCD": "Dodaj plin u BCD",
- "Your browser could not save the game. Progress will be lost when you close this page.": "Preglednik nije mogao sačuvati igru. Napredak će se izgubiti kad zatvoriš ovu stranicu."
+ "Your browser could not save the game. Progress will be lost when you close this page.": "Preglednik nije mogao sačuvati igru. Napredak će se izgubiti kad zatvoriš ovu stranicu.",
+ "You are resting on the bottom. Lift off and hover.": "Ležiš na dnu. Odvoji se i lebdi.",
+ "You brought your buddy up, so the dive counts however short it was.": "Partner je doveden na površinu, pa se zaron računa ma koliko bio kratak.",
+ "You shared your gas, so 20 bar or more is enough this time.": "Plin je trebao za dvoje, pa je ovaj put dovoljno 20 bara ili više."
 }

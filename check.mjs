@@ -40,6 +40,15 @@ start(); mem()[64 + fields.indexOf('x')] = 180; swimTo(25, 5)
 while (!get('dead') && get('depth') > 0) w.step(p, 0, -1, 0, 1)
 assert.equal(get('dead'), 2)
 
+// Saves from the first release still load: same fields in the same order, and newer ones only at the end.
+const lines = ['const FIELDS', 'const HEAD', 'const usable'].map(k => html.split('\n').find(l => l.startsWith(k))).join('\n')
+const { usable, OLD_SIZE } = new Function(lines + '\nreturn { usable, OLD_SIZE }')()
+start()
+const old = [...mem()].slice(0, 132)
+assert.equal(OLD_SIZE, 132)
+assert.equal(fields[67], 'broke')
+assert.ok(usable(old) && usable([...old, 0]) && usable([...mem()].slice(0, size)) && !usable(old.slice(1)) && !usable([...mem()]))
+
 assert.deepEqual(check(JSON.parse(fs.readFileSync(new URL('bs.json', import.meta.url), 'utf8'))), [], 'bs.json does not match the text in index.html')
 
 console.log(`ok: wasm check (${wasm.length} byte module, ${html.length} byte page)`)

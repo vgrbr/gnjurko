@@ -40,7 +40,7 @@ fn sign(s: Sim) -> u32 {
     if room < 0.7 { return 2 }
     if s.vy > 2.0 && room < 1.0 + s.vy * 0.2 { return 4 }
     if s.vy < -10.0 && s.depth > 0.3 { return 3 }
-    if bar <= 0.0 && s.depth >= 0.3 { return 5 }
+    if bar <= 0.0 && s.depth >= 0.3 && spare(s) { return 5 }
     if s.rescue == 1.0 { return 10 }
     let step = s.school * 10.0 + s.task
     if step == 43.0 || step == 44.0 { return 5 }
@@ -95,6 +95,9 @@ fn dark(s: Sim) -> bool {
     now < 360.0 || now >= 1140.0
 }
 
+/// A buddy with gas to share. One who ran out has none to give back.
+fn spare(s: Sim) -> bool { s.buddy == 1.0 && s.rescue == 0.0 }
+
 fn has_relic(s: Sim, loc: f64) -> bool { bit(s.relics, loc) }
 
 /// The current uncovers new finds.
@@ -141,10 +144,12 @@ fn met(s: Sim, i: u32) -> bool {
     }
 }
 
+/// A real dive that kept to the whole briefing.
+fn clean(s: Sim) -> bool { met(s, 0) && met(s, 1) && met(s, 2) && met(s, 3) && met(s, 4) && met(s, 5) }
+
 fn earned(s: Sim) -> f64 {
     if !met(s, 0) { return 0.0 }
-    let all = met(s, 1) && met(s, 2) && met(s, 3) && met(s, 4) && met(s, 5)
-    if all && s.school == 0.0 { PAY + BONUS } else { PAY }
+    if clean(s) && s.school == 0.0 { PAY + BONUS } else { PAY }
 }
 
 fn tick(mut s: Sim, to_x: f64, to_y: f64, sprint: bool) {
@@ -187,7 +192,7 @@ fn tick(mut s: Sim, to_x: f64, to_y: f64, sprint: bool) {
     let rate = (from - s.depth) / DT
     if s.depth < 0.3 {
         // Head out of the water: free air. A buddy's gas, once used, stays used.
-        if s.buddy == 0.0 { s.breathless = 0.0 }
+        if !spare(s) { s.breathless = 0.0 }
         live(mut s, DT, pamb, 0.21, 0.0, rate)
     } else {
         let g = s.gas.to_u64()
@@ -207,8 +212,8 @@ fn tick(mut s: Sim, to_x: f64, to_y: f64, sprint: bool) {
         } else {
             s.breathless += DT
             // A buddy shares gas: enough for a slow ascent and a safety stop, no more.
-            if s.breathless > (if s.buddy == 1.0 { 6.0 } else { 0.75 }) { kill(mut s, 5.0) }
-            if s.buddy == 1.0 {
+            if s.breathless > (if spare(s) { 6.0 } else { 0.75 }) { kill(mut s, 5.0) }
+            if spare(s) {
                 // Buddy shares a mix safe for the current depth, not the player's empty cylinder.
                 let bo2: f64 = if s.depth > 55.0 { 0.14 } else if s.depth > 40.0 { 0.18 } else { 0.21 }
                 let bhe: f64 = if s.depth > 55.0 { 0.60 } else if s.depth > 40.0 { 0.45 } else { 0.0 }

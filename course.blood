@@ -75,7 +75,8 @@ fn teach(mut s: Sim) {
         return
     }
     let (low, high) = hover(step)
-    if high > 0.0 && (s.depth < low || s.depth > high || std.f64.abs(s.depth - s.mark) > 0.5) {
+    let resting = seabed(s.loc.to_u64(), s.x) - s.depth < 0.7
+    if high > 0.0 && (resting || s.depth < low || s.depth > high || std.f64.abs(s.depth - s.mark) > 0.5) {
         s.mark = s.depth
         s.held = 0.0
         return
