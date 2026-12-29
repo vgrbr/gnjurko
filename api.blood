@@ -30,9 +30,6 @@ fn cards_up_to(row: u64) -> f64 {
     set
 }
 
-@export("cards")
-pub fn cards(row: u32) -> f64 { cards_up_to(row.to_u64()) }
-
 /// Signs up the diver, with a buddy. `cert` is the highest certification held; anything past the table is a beginner.
 /// 0 if the numbers make no sense or the diver is too young.
 @export("enroll")
