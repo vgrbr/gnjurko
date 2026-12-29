@@ -1,0 +1,30 @@
+name: Test and deploy
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install Blood
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy clang lld
+          curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version 0.0.23
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - run: blood test
+      - run: ./build.sh
+      - name: Deploy to gnjurko.ict.ba
+        if: github.event_name == 'push' && github.repository == 'vgrbr/gnjurko'
+        run: npx --yes wrangler@4 deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bottom time</title>
+<title>Gnjurko</title>
 <meta name="description" content="A scuba diving game that teaches buoyancy, decompression, gas mixes, hand signs and no-fly time.">
-<meta name="claude:search" content="A side-view scuba diving game that teaches buoyancy, decompression, gas mixes, hand signs, certification limits and no-fly time. You swim down from a beach or boat, take an open water course, collect artifacts, trade them for nitrox, trimix and gear, and follow a dive computer back up. Illustrated teal ocean with an instrument panel and a dive shop. Also a decompression simulator or diving simulator.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light;--ink:#06262e;--deep:#04222b;--sea:#0e7480;--foam:#e4f4f1;--card:#fff;--line:#b5d5d2;--flag:#e8432c;--dim:#40646a}
@@ -35,6 +34,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline-of
 #title h1{font-size:clamp(34px,5vw,52px);line-height:1;font-weight:700}
 #title p{font-weight:600}
 .night #title{color:#fff}
+#title .lang{display:block;margin:8px 0 0 auto}#who .lang{justify-self:end;margin-bottom:-52px;background:none;color:var(--sea);box-shadow:inset 0 0 0 2px var(--sea)}
 #purse{text-align:right;font-size:22px;font-weight:600;line-height:1.2;white-space:nowrap}
 #launch{left:max(16px,4vw);right:16px;bottom:18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 #say{background:#04222be0;padding:8px 14px;border-radius:6px;max-width:56ch}
@@ -162,7 +162,7 @@ footer{background:var(--deep);color:#d4eae7}
  .lessons{grid-template-columns:minmax(0,1fr)}
  #l-list summary{grid-template-columns:26px minmax(0,1fr) 54px 56px;gap:8px;padding:8px 10px}#l-list .day{display:none}#l-list details>div{grid-template-columns:minmax(0,1fr)}#l-list dl div{grid-template-columns:132px minmax(0,1fr)}.id{width:100%}
  #tanks{right:8px;bottom:78px;width:calc(42% - 10px)}#bcd{right:8px;bottom:8px;width:calc(42% - 10px);grid-template-columns:44px 1fr 44px;gap:3px;padding:4px}#bcd p{font-size:14px}#tanks button{font-size:16px;padding:5px 7px}#tanks small{display:none}
- #top{top:8px;left:8px;right:8px;gap:6px}#speed button{padding:4px 6px;min-width:40px}#bag{font-size:17px;padding:10px}
+ #top{top:8px;left:8px;right:8px;gap:6px}#speed button{padding:4px 5px;min-width:36px}#bag{font-size:17px;padding:10px}
  #mid{top:68px}#alert{font-size:19px}#stage{height:clamp(340px,62%,540px)}
 }
 /* Phones, upright or on their side: a small computer that opens with a tap, and small signs */
@@ -182,7 +182,7 @@ footer{background:var(--deep);color:#d4eae7}
 <body>
 <div id="stage">
   <canvas id="sea" tabindex="0" aria-label="The dive. Arrow keys swim, E adds gas to the BCD, Q lets gas out, B shoots the DSMB, Shift kicks hard, keys 1 to 4 change cylinder."></canvas>
-  <div id="title" class="over"><div><h1 id="site"></h1><p id="when"></p></div><p id="purse" class="num"></p></div>
+  <div id="title" class="over"><div><h1 id="site"></h1><p id="when"></p></div><div><p id="purse" class="num"></p><button class="lang"></button></div></div>
   <div id="launch" class="over"><button id="godive" class="go">Start the dive</button><button id="free" hidden>Dive for fun</button><div id="belt" role="group" aria-label="Weight belt">Weight belt<button data-do="lead -1" aria-label="Take off 1 kg">−</button><output id="kg" class="num"></output><button data-do="lead 1" aria-label="Add 1 kg">+</button></div><label id="pair" hidden><input id="mate" type="checkbox">Dive with a buddy</label><p id="say" role="status"></p></div>
 
   <div id="hud" hidden>
@@ -207,7 +207,7 @@ footer{background:var(--deep);color:#d4eae7}
     <div id="tanks" class="over" role="group" aria-label="Cylinders"></div>
     <div id="bcd" class="over" role="group" aria-label="BCD, buoyancy compensating device"><button data-v="0" aria-label="Let gas out of the BCD">−</button><div><p id="v-text" class="num"></p><div class="g"><i id="v-bar"></i></div></div><button data-v="1" aria-label="Add gas to the BCD">+</button></div>
   </div>
-  <div id="who" hidden role="dialog" aria-modal="true" aria-labelledby="w-title"><div><h2 id="w-title">Who is diving?</h2><p class="body">Your body decides how you float and how fast you breathe. Your certification decides how deep you may go. This stays in your browser.</p>
+  <div id="who" hidden role="dialog" aria-modal="true" aria-labelledby="w-title"><div><button class="lang"></button><h2 id="w-title">Who is diving?</h2><p class="body">Your body decides how you float and how fast you breathe. Your certification decides how deep you may go. This stays in your browser.</p>
     <div class="ask"><label class="w3">Name, for your certifications and logbook<input id="w-name" type="text" maxlength="40" autocomplete="name" required></label><label>Age<input id="w-age" type="number" inputmode="numeric" min="10" max="90" step="1" required></label><label>Height, cm<input id="w-height" type="number" inputmode="numeric" min="120" max="220" step="1" required></label><label>Weight, kg<input id="w-weight" type="number" inputmode="decimal" min="30" max="200" step="any" required></label>
       <label>Sex<select id="w-male" required><option value="">Choose</option><option value="0">Female</option><option value="1">Male</option></select></label><label class="w2">Highest certification<select id="w-cert" required></select></label></div><p class="body"><small>Sex is only used to estimate body fat and lung size.</small></p>
     <div><button id="w-go" class="go">Continue</button></div></div></div>
@@ -235,26 +235,37 @@ footer{background:var(--deep);color:#d4eae7}
 </main>
 
 <script id="wasm" type="text/plain">__WASM__</script>
+<script id="bs" type="application/json">__BS__</script>
 <script>{
+// ── Languages ── English is the source and the key: tr`Stop at ${5} m` looks up "Stop at {0} m" in bs.json. build.sh finds missing ones.
+const LANG=(()=>{try{return localStorage.getItem('gnjurko-lang')}catch{}})()||(/^(bs|hr|sr|sh|cnr)/.test(navigator.language)?'bs':'en')
+const BS=LANG==='bs'?JSON.parse(document.getElementById('bs').textContent):{}
+const tr=(s,...v)=>{const k=s.reduce((a,p,i)=>`${a}{${i-1}}${p}`);return(BS[k]??k).replace(/\{(\d)\}/g,(_,i)=>v[i])}
+document.documentElement.lang=LANG
+for(const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);w.nextNode();){const n=w.currentNode,k=n.nodeValue.trim();if(BS[k]&&n.parentNode.tagName!=='SCRIPT')n.nodeValue=n.nodeValue.replace(k,()=>BS[k])}
+for(const a of['aria-label','title'])for(const e of document.querySelectorAll(`[${a}]`)){const k=e.getAttribute(a);if(BS[k])e.setAttribute(a,BS[k])}
+const TONGUE=LANG==='bs'?['en','English','EN']:['bs','Bosanski','BS']
+// A dive under way is saved, so a reload brings everything back in the other language.
+addEventListener('click',e=>{if(!e.target.closest('.lang'))return;if(S){save();if(cur)write(DIVE,{cur,track})}try{localStorage.setItem('gnjurko-lang',TONGUE[0])}catch{};location.reload()})
 const FIELDS='mode dead loc x depth vx vy gas time max_depth clock since dives bubble cns narc hypoxia blackout breathless gf lead ppo2 safety ndl stop stop_min tts hint coins carry carry_relic relics seed fins torch scooter age height weight lead_kg suit suits bcd chill water alu hand_x hand_y male cert buddy touch silt coral work passed school task held mark ear done plan_depth plan_turn smb under rush broke'.split(' ')
-const HEAD=64, SIZE=HEAD+FIELDS.length, KEY='bottom-time-1', BOAT=12
-const MIX=[['Air','#d3dfe0'],['Nitrox 32','#f4c430'],['Nitrox 40','#b5cf45'],['Nitrox 50','#7cc36a'],['Oxygen','#4aa8f0'],['Trimix 18/45','#b48ade'],['Trimix 10/70','#f58a5e']]
-const GEAR=[['Twinset, 24 L','Twice the gas on your back'],['Side cylinder, 11 L','A spare, or a deco gas. Carry up to three'],['Torch','For night dives, when finds pay half more. Shows true colour at depth too'],['Scooter','Fast, and you breathe less'],['DSMB','An orange buoy you shoot up on a line. A boat then picks you up wherever you surface']]
-const SITES=[{n:'Dahab, Egypt',m:30,t:'23 to 26°',s:'Reef from the beach',relic:'Roman amphora',from:'beach',hill:'#c98d62'},{n:'Key Largo, Florida',m:40,t:'23 to 27°',s:'Boat dive on a sunk ship',relic:'silver ingot',from:'boat',hill:'#5f9d74'},{n:'Chuuk Lagoon',m:60,t:'27 to 29°',s:'Boat dive on a wartime freighter',relic:'ship’s bell',from:'boat',hill:'#3f8a63'},{n:'Vis, Croatia',m:72,t:'13 to 22°',s:'Boat dive on a B-17 bomber',relic:'bomber’s compass',from:'boat',hill:'#8c9a77'},{n:'Training pool',m:5,t:'29°',s:'Salt water, 5 m',relic:'',from:'ladder',hill:'#8c9a77'}]
+const HEAD=64, SIZE=HEAD+FIELDS.length, KEY='gnjurko-save', BOAT=12
+const MIX=[[tr`Air`,'#d3dfe0'],['Nitrox 32','#f4c430'],['Nitrox 40','#b5cf45'],['Nitrox 50','#7cc36a'],[tr`Oxygen`,'#4aa8f0'],['Trimix 18/45','#b48ade'],['Trimix 10/70','#f58a5e']]
+const GEAR=[[tr`Twinset, 24 L`,tr`Twice the gas on your back`],[tr`Side cylinder, 11 L`,tr`A spare, or a deco gas. Carry up to three`],[tr`Torch`,tr`For night dives, when finds pay half more. Shows true colour at depth too`],[tr`Scooter`,tr`Fast, and you breathe less`],['DSMB',tr`An orange buoy you shoot up on a line. A boat then picks you up wherever you surface`]]
+const SITES=[{n:tr`Dahab, Egypt`,m:30,t:tr`23 to 26°`,s:tr`Reef from the beach`,relic:tr`Roman amphora`,from:tr`beach`,hill:'#c98d62'},{n:tr`Key Largo, Florida`,m:40,t:tr`23 to 27°`,s:tr`Boat dive on a sunk ship`,relic:tr`silver ingot`,from:tr`boat`,hill:'#5f9d74'},{n:tr`Chuuk Lagoon`,m:60,t:tr`27 to 29°`,s:tr`Boat dive on a wartime freighter`,relic:tr`ship’s bell`,from:tr`boat`,hill:'#3f8a63'},{n:tr`Vis, Croatia`,m:72,t:tr`13 to 22°`,s:tr`Boat dive on a B-17 bomber`,relic:tr`bomber’s compass`,from:tr`boat`,hill:'#8c9a77'},{n:tr`Training pool`,m:5,t:'29°',s:tr`Salt water, 5 m`,relic:'',from:tr`ladder`,hill:'#8c9a77'}]
 // The debriefing: what was asked, kept or not.
-const POINTS=[['The dive','Deeper than 5 m, and at least 10 minutes under water.','A dive counts from 10 minutes under water and deeper than 5 m. You were under for {t}.'],['Oxygen','You stayed at a depth your gas is made for.','You went too deep for your gas: pO₂ passed its limit.'],['Stops','You kept the stops within your training.','You owed stops you were not trained for, or came up past one.'],['Gas','50 bar or more left. A good reserve.','Less than 50 bar left in the back cylinder. Turn back earlier.'],['The way up','Slow and steady.','You rose faster than 10 m a minute. Let gas out of the BCD before it carries you.'],['Safety stop','Done, or not needed.','You did not finish 3 minutes at 5 m.']]
-const SUIT=[['3 mm wetsuit','For water of 26° and up'],['5 mm wetsuit','For 23° and up. Floats more'],['7 mm wetsuit','For 18° and up. Floats a lot'],['Drysuit','For 8° and up. Keeps its lift at depth and uses gas on the way down']]
-// Rows of `CERT` in scuba.blood.
+const POINTS=[[tr`The dive`,tr`Deeper than 5 m, and at least 10 minutes under water.`,tr`A dive counts from 10 minutes under water and deeper than 5 m. You were under for {t}.`],[tr`Oxygen`,tr`You stayed at a depth your gas is made for.`,tr`You went too deep for your gas: pO₂ passed its limit.`],[tr`Stops`,tr`You kept the stops within your training.`,tr`You owed stops you were not trained for, or came up past one.`],[tr`Gas`,tr`50 bar or more left. A good reserve.`,tr`Less than 50 bar left in the back cylinder. Turn back earlier.`],[tr`The way up`,tr`Slow and steady.`,tr`You rose faster than 10 m a minute. Let gas out of the BCD before it carries you.`],[tr`Safety stop`,tr`Done, or not needed.`,tr`You did not finish 3 minutes at 5 m.`]]
+const SUIT=[[tr`3 mm wetsuit`,tr`For water of 26° and up`],[tr`5 mm wetsuit`,tr`For 23° and up. Floats more`],[tr`7 mm wetsuit`,tr`For 18° and up. Floats a lot`],[tr`Drysuit`,tr`For 8° and up. Keeps its lift at depth and uses gas on the way down`]]
+// Rows of `CERT` in gnjurko.blood.
 const CERTS=['Try Scuba','Basic Diver','Scuba Diver','Open Water Diver','Advanced Open Water Diver','Deep Diving','Nitrox 32','Nitrox 40','Independent Diving','Decompression Diving','Divemaster','Extended Range','Technical Extended Range','Technical Extended Range Trimix','Hypoxic Trimix']
-const PERKS=['','','','','To 30 m. More of the reef, and boat dives','To 40 m. Deep reefs and wrecks','Fill cylinders with nitrox 32: longer dives','Fill cylinders with nitrox 40','Dive without a buddy, to 30 m, with a second cylinder','To 40 m, with up to 15 minutes of planned stops','First professional level. Earn 30 coins for every clean dive you lead a buddy on','To 45 m, up to 25 minutes of stops, nitrox 50 and oxygen','To 50 m, with stops as long as the plan needs','To 60 m, with trimix 18/45','To 100 m, with trimix 10/70']
+const PERKS=['','','','',tr`To 30 m. More of the reef, and boat dives`,tr`To 40 m. Deep reefs and wrecks`,tr`Fill cylinders with nitrox 32: longer dives`,tr`Fill cylinders with nitrox 40`,tr`Dive without a buddy, to 30 m, with a second cylinder`,tr`To 40 m, with up to 15 minutes of planned stops`,tr`First professional level. Earn 30 coins for every clean dive you lead a buddy on`,tr`To 45 m, up to 25 minutes of stops, nitrox 50 and oxygen`,tr`To 50 m, with stops as long as the plan needs`,tr`To 60 m, with trimix 18/45`,tr`To 100 m, with trimix 10/70`]
 const has=i=>i<0||!!(S.cert>>i&1), top=()=>[14,13,12,11,10,9,5,4,3,2,1,0].find(has)
-const LESSONS=[['Stay within your training','Each course teaches you to handle a certain depth. Below it you meet problems nobody has shown you how to solve, so in this game passing your limit ends the dive for good. Take the next course first. Children stay shallower than adults with the same card.'],['See and be seen at night','After dark your torch is your voice. Light up your hand when you give a sign, draw a big circle for OK, and sweep the beam from side to side when you need help. Never shine it in a face: eyes take minutes to get used to the dark again. Real night divers carry a second torch, and go first with an instructor to a place they know by day.'],['Show where you are','A boat cannot see a diver under water. A DSMB (delayed surface marker buoy) is an orange tube that you fill with a little gas and send up on a line. It marks the spot, gives you something to hold at the safety stop, and in the game a boat comes to it. Keep the line clear of you as it unrolls: a line caught on you drags you up.'],['Never dive alone','A buddy sees your mistakes before you do and carries a spare mouthpiece. If you run dry, your buddy shares gas for a slow climb and a safety stop. Even professionals dive in pairs.'],['Float like nothing','A diver should neither sink nor rise. Fat and neoprene float, muscle and lead sink. Your BCD (buoyancy compensating device, the vest you wear) makes up the difference, half a litre at a time. Small changes can be made with your breath, which happens by itself while you let go of Up and Down.'],['Hover, never kneel','Coral grows about a centimetre a year and one fin kick breaks it. Sand you stir up hides everything, even your buddy. Finds are within reach from 2 m up, so take them while floating. After 15 seconds on the bottom you pay for the reef and lose the view.'],['Gas grows as you rise','Pressure squeezes the gas in your BCD and suit on the way down, so you sink faster and need to add some. Going up it swells again and pulls you with it. Let gas out before that happens.'],['Extra weight costs gas','More lead needs a fuller BCD. That gas comes from your cylinder, and a full BCD drags through the water, so you breathe harder. A cylinder gets about 3 kg lighter as you empty it. Empty steel still sinks, empty aluminium floats, just when you need to hold your last stop.'],['Climb slowly','Rise at 10 m/min or less. Gas expands fastest in the last 10 m, so keep letting some out of the BCD. Holding Up all the way from depth will kill you.'],['Check before every dive','Agree on a plan, ask yourself how you feel, then check each other’s gear: BCD, weights, clips, air and a last look. Most accidents start with something small that a check like this finds on land.'],['Swim slowly','Hard kicking makes you breathe harder and harder, and it takes a while to catch your breath afterwards. A sprint can empty a cylinder several times faster than a calm swim.'],['Stay inside your no-stop time','Under pressure, nitrogen dissolves into your body. While the computer shows no-stop minutes you may go straight up. After that it shows stops, and you must wait at each one.'],['Pause at 5 m','Three minutes at 5 m on any dive below 10 m lets extra gas leave quietly. It is a safety stop: advised, not forced. Only the time on your way up counts.'],['Look after your ears','Water presses on your eardrums from the first metre. Hold your nose and blow gently, early and often, before you feel anything. If it hurts, go up a little and try again. In lessons you do it yourself. Later it becomes a habit and happens by itself.'],['Oxygen turns toxic','Keep oxygen pressure (pO₂) at 1.4 bar or below, 1.6 only at deco stops. Richer nitrox means shorter stops and a shallower limit. Pure oxygen is for 6 m and up.'],['Air makes you drunk','From about 30 m nitrogen works like alcohol. Your hands answer late, the BCD gets hard to judge and the dials blur. Go up and it clears at once. Helium in trimix keeps your head clear, but lean mixes cannot keep you conscious near the surface.'],['Cold wears you down','Water takes heat from your body far faster than air. A cold diver shivers and breathes more, and in the end passes out. Neoprene gets thin at depth and warms you less, just where the water is coldest.'],['Wait 24 hours to fly','Cabin air is as thin as at 2,400 m. Leftover gas that is harmless at sea level can bubble there. Rest a full day before the plane. The risk fades little by little. It does not end at exactly 24 hours, so the rule here keeps a margin.']]
+const LESSONS=[[tr`Stay within your training`,tr`Each course teaches you to handle a certain depth. Below it you meet problems nobody has shown you how to solve, so in this game passing your limit ends the dive for good. Take the next course first. Children stay shallower than adults with the same card.`],[tr`See and be seen at night`,tr`After dark your torch is your voice. Light up your hand when you give a sign, draw a big circle for OK, and sweep the beam from side to side when you need help. Never shine it in a face: eyes take minutes to get used to the dark again. Real night divers carry a second torch, and go first with an instructor to a place they know by day.`],[tr`Show where you are`,tr`A boat cannot see a diver under water. A DSMB (delayed surface marker buoy) is an orange tube that you fill with a little gas and send up on a line. It marks the spot, gives you something to hold at the safety stop, and in the game a boat comes to it. Keep the line clear of you as it unrolls: a line caught on you drags you up.`],[tr`Never dive alone`,tr`A buddy sees your mistakes before you do and carries a spare mouthpiece. If you run dry, your buddy shares gas for a slow climb and a safety stop. Even professionals dive in pairs.`],[tr`Float like nothing`,tr`A diver should neither sink nor rise. Fat and neoprene float, muscle and lead sink. Your BCD (buoyancy compensating device, the vest you wear) makes up the difference, half a litre at a time. Small changes can be made with your breath, which happens by itself while you let go of Up and Down.`],[tr`Hover, never kneel`,tr`Coral grows about a centimetre a year and one fin kick breaks it. Sand you stir up hides everything, even your buddy. Finds are within reach from 2 m up, so take them while floating. After 15 seconds on the bottom you pay for the reef and lose the view.`],[tr`Gas grows as you rise`,tr`Pressure squeezes the gas in your BCD and suit on the way down, so you sink faster and need to add some. Going up it swells again and pulls you with it. Let gas out before that happens.`],[tr`Extra weight costs gas`,tr`More lead needs a fuller BCD. That gas comes from your cylinder, and a full BCD drags through the water, so you breathe harder. A cylinder gets about 3 kg lighter as you empty it. Empty steel still sinks, empty aluminium floats, just when you need to hold your last stop.`],[tr`Climb slowly`,tr`Rise at 10 m/min or less. Gas expands fastest in the last 10 m, so keep letting some out of the BCD. Holding Up all the way from depth will kill you.`],[tr`Check before every dive`,tr`Agree on a plan, ask yourself how you feel, then check each other’s gear: BCD, weights, clips, air and a last look. Most accidents start with something small that a check like this finds on land.`],[tr`Swim slowly`,tr`Hard kicking makes you breathe harder and harder, and it takes a while to catch your breath afterwards. A sprint can empty a cylinder several times faster than a calm swim.`],[tr`Stay inside your no-stop time`,tr`Under pressure, nitrogen dissolves into your body. While the computer shows no-stop minutes you may go straight up. After that it shows stops, and you must wait at each one.`],[tr`Pause at 5 m`,tr`Three minutes at 5 m on any dive below 10 m lets extra gas leave quietly. It is a safety stop: advised, not forced. Only the time on your way up counts.`],[tr`Look after your ears`,tr`Water presses on your eardrums from the first metre. Hold your nose and blow gently, early and often, before you feel anything. If it hurts, go up a little and try again. In lessons you do it yourself. Later it becomes a habit and happens by itself.`],[tr`Oxygen turns toxic`,tr`Keep oxygen pressure (pO₂) at 1.4 bar or below, 1.6 only at deco stops. Richer nitrox means shorter stops and a shallower limit. Pure oxygen is for 6 m and up.`],[tr`Air makes you drunk`,tr`From about 30 m nitrogen works like alcohol. Your hands answer late, the BCD gets hard to judge and the dials blur. Go up and it clears at once. Helium in trimix keeps your head clear, but lean mixes cannot keep you conscious near the surface.`],[tr`Cold wears you down`,tr`Water takes heat from your body far faster than air. A cold diver shivers and breathes more, and in the end passes out. Neoprene gets thin at depth and warms you less, just where the water is coldest.`],[tr`Wait 24 hours to fly`,tr`Cabin air is as thin as at 2,400 m. Leftover gas that is harmless at sea level can bubble there. Rest a full day before the plane. The risk fades little by little. It does not end at exactly 24 hours, so the rule here keeps a margin.`]]
 const $=i=>document.getElementById(i), stage=$('stage'), cv=$('sea');let g=cv.getContext('2d')
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches
 let W,ptr,S,A,speed=10,acc=0,last=0,lastPlan=0,wet=null,note='',keys={},aim=null,cam=null,bubbles=[],won=false,press=null,nextPuff=0,bud=null,shown=0,shownAt=0
 
 let broken=false
-function fatal(e){broken=true;console.error(e);$('end').hidden=false;$('e-title').textContent='The game stopped working';$('e-what').textContent=String(e&&e.message||e);$('e-pics').hidden=$('e-joke').hidden=true;document.querySelectorAll('.e-h').forEach(h=>h.hidden=true);$('e-real').textContent='';$('e-rule').textContent='Starting again clears the saved game.';$('again').textContent='Start again'}
+function fatal(e){broken=true;console.error(e);$('end').hidden=false;$('e-title').textContent=tr`The game stopped working`;$('e-what').textContent=String(e&&e.message||e);$('e-pics').hidden=$('e-joke').hidden=true;document.querySelectorAll('.e-h').forEach(h=>h.hidden=true);$('e-real').textContent='';$('e-rule').textContent=tr`Starting again clears the saved game.`;$('again').textContent=tr`Start again`}
 const guard=f=>(...a)=>{try{return f(...a)}catch(e){fatal(e)}}
 // Memory can move when it grows, so the view is remade before every use.
 const sync=()=>{A=new Float64Array(W.memory.buffer,ptr,SIZE);S={};FIELDS.forEach((k,i)=>S[k]=A[HEAD+i]);return S}
@@ -262,38 +273,28 @@ const TANK=i=>{const o=32+i*5;return{own:A[o],o2:A[o+1],he:A[o+2],vol:A[o+3],bar
 const mixOf=t=>[0,1,2,3,4,5,6].find(m=>Math.abs(W.mix_info(m,0,1)-t.o2)<.001&&Math.abs(W.mix_info(m,1,1)-t.he)<.001)??0
 const mod=(o2,p)=>Math.floor((p/o2-1.013)/.1005+.2)
 // Without helium, narcosis sets the floor before oxygen does.
-const range=(o2,he)=>o2<.18?`${Math.ceil((.18/o2-1.013)/.1005)} to ${mod(o2,1.4)} m`:`to ${Math.min(mod(o2,o2>=.5?1.6:1.4),he?999:40)} m`
+const range=(o2,he)=>o2<.18?tr`${Math.ceil((.18/o2-1.013)/.1005)} to ${mod(o2,1.4)} m`:tr`to ${Math.min(mod(o2,o2>=.5?1.6:1.4),he?999:40)} m`
 const mins=m=>`${Math.floor(m)}:${String(Math.floor(m%1*60)).padStart(2,'0')}`
 const save=()=>{try{S.dead?localStorage.removeItem(KEY):localStorage.setItem(KEY,JSON.stringify([...A]))}catch{}}
 // Kept beside the save, and longer than it: the diver's name, the logbook, and the dive under way.
-const NAME='bottom-name-1',BOOK='bottom-log-1',DIVE='bottom-dive-1'
+const NAME='gnjurko-name',BOOK='gnjurko-log',DIVE='gnjurko-dive'
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}}, write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}
 let name=read(NAME)||'',logs=read(BOOK)||[],cur=null
 const esc=t=>String(t).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`)
 const usable=a=>Array.isArray(a)&&a.length===SIZE&&a.every(Number.isFinite)&&a[HEAD+2]<=4&&a[HEAD+7]<=3&&a[HEAD+FIELDS.indexOf('suit')]<=3&&a[HEAD+FIELDS.indexOf('cert')]<32768
 
-function start(hot){
+function start(){
   const bytes=Uint8Array.from(atob($('wasm').textContent),c=>c.charCodeAt(0))
   WebAssembly.instantiate(bytes,{}).then(({instance})=>{
     W=instance.exports;W.__wasm_call_ctors?.();ptr=W.blood_alloc(SIZE*8,16)>>>0;W.init(ptr);sync()
-    let old=hot&&hot.a;if(!usable(old))try{old=JSON.parse(localStorage.getItem(KEY))}catch{}
-    if(old?.length===SIZE-23)old.push(14,0,0) // saved before cylinders came in two metals
-    if(old?.length===SIZE-20){ // saved before certifications: back ashore, and sign up again
-      if(old[HEAD])old[HEAD+11]=0
-      old[HEAD]=0;['age','height','weight'].forEach(k=>$('w-'+k).value=old[HEAD+FIELDS.indexOf(k)]||'');old[HEAD+FIELDS.indexOf('age')]=0;old.push(.5,0,1)}
-    if(old?.length===SIZE-17)old.push(0,0,0) // saved before the reef could break
-    if(old?.length===SIZE-14)old.push(0) // saved before hard kicking left you out of breath
-    if(old?.length===SIZE-13){ // saved when certifications were one ladder: every perk it gave stays
-      const c=HEAD+FIELDS.indexOf('cert'),was=old[c];old[c]=[[2],[3],[4,6],[4,5,6],[4,5,6,8,10],[4,8,10,11],[4,8,10,13],[4,8,10,14]][was]?.reduce((m,i)=>m|W.cards(i),0)??0;old.push(was?6:4,0,0,0,0,0,0,15,120)}
-    if(old?.length===SIZE-4)old.push(0) // saved before the DSMB
-    if(old?.length===SIZE-3)old.push(0,0,0) // saved before dives paid
+    const old=read(KEY)
     if(usable(old)){A.set(old);sync()}
     if(S.mode){const d=read(DIVE);if(d?.cur){cur=d.cur;track=d.track}}
     drawLog()
-    if(!usable(old))note='You own one cylinder of air and a thin suit. You begin at the dive centre.'
+    if(!usable(old))note=tr`You own one cylinder of air and a thin suit. You begin at the dive centre.`
     if(S.mode)speed=5
     W.plan(ptr);sync();won=S.relics===15
-    $('w-cert').innerHTML='<option value="">Choose</option><option value="99">None yet: teach me to dive</option>'+CERTS.map((c,i)=>i===6||i===7?'':`<option value="${i}">${c}${W.cert_info(i,0)?`, to ${W.cert_info(i,0)} m`:''}</option>`).join('')
+    $('w-cert').innerHTML=`<option value="">${tr`Choose`}</option><option value="99">${tr`None yet: teach me to dive`}</option>`+CERTS.map((c,i)=>i===6||i===7?'':`<option value="${i}">${c}${W.cert_info(i,0)?tr`, to ${W.cert_info(i,0)} m`:''}</option>`).join('')
     layout();requestAnimationFrame(frame)
   }).catch(fatal)
 }
@@ -314,7 +315,7 @@ addEventListener('keyup',e=>{const k=DIR[e.key]||DIR[e.key.toLowerCase()];if(k)k
 addEventListener('blur',()=>{keys={};aim=null;press=null})
 // One press moves half a litre; holding repeats in real time, so it feels the same at any speed.
 // Moving 3 m on BCD gas alone, without finning up or down, earns a joke.
-const JOKES=['Ding! Third floor: fish. Your BCD is not a lift, it is a buoyancy COMPENSATING device. Use your fins to change depth','Mind the doors! The C in BCD is for compensating, not commuting. Fin up or down, and use gas only to stay neutral','Lift out of order. Please use the fins. The BCD only COMPENSATES your buoyancy, it does not drive']
+const JOKES=[tr`Ding! Third floor: fish. Your BCD is not a lift, it is a buoyancy COMPENSATING device. Use your fins to change depth`,tr`Mind the doors! The C in BCD is for compensating, not commuting. Fin up or down, and use gas only to stay neutral`,tr`Lift out of order. Please use the fins. The BCD only COMPENSATES your buoyancy, it does not drive`]
 let ride=null,joked=-1e9,jokes=0
 function lift(iy,now){
   if(iy||S.depth<.3)ride=null
@@ -323,8 +324,8 @@ function lift(iy,now){
 }
 const toast=t=>{$('joke').textContent=t;joked=performance.now()}
 const shoot=guard(()=>{if(!S?.mode||S.dead||S.school||S.smb!==1)return
-  if(W.shoot(ptr)){sync();smb={x:S.x+.8,d:S.depth-.6};toast('DSMB up! Boats can see you now, and one will pick you up where you surface. Holding the line keeps you steady')}
-  else toast(S.depth<3?'Go down to 3 m or more to shoot the DSMB':S.depth>30?'The line is 30 m long. Go up before you shoot the DSMB':'Not enough gas left to fill the DSMB')
+  if(W.shoot(ptr)){sync();smb={x:S.x+.8,d:S.depth-.6};toast(tr`DSMB up! Boats can see you now, and one will pick you up where you surface. Holding the line keeps you steady`)}
+  else toast(S.depth<3?tr`Go down to 3 m or more to shoot the DSMB`:S.depth>30?tr`The line is 30 m long. Go up before you shoot the DSMB`:tr`Not enough gas left to fill the DSMB`)
   cv.focus({preventScroll:true})})
 const squeeze=guard(v=>{if(!S?.mode||S.dead)return;ride=v===ride?.v?ride:S.depth>3&&(v||S.vy<2)?{v,d:S.depth}:null;W.puff(ptr,v);press=v;nextPuff=performance.now()+350
   if(!v&&S.bcd>.01&&S.depth>.1)for(let i=0;i<5;i++)bubbles.push({x:S.x-.2+Math.random()*.4,d:S.depth-.4,r:.06+Math.random()*.12,p:Math.random()*7})})
@@ -344,28 +345,29 @@ function heading(){
 const plunge=guard(()=>{if(study)W.study(ptr,study);else W.dive(ptr);W.plan(ptr);sync();track=[];cur={night:W.is_dark(ptr),at:S.clock,loc:S.loc,lesson:study,bars:[0,1,2,3].map(i=>tank(i).bar),ndl:99,cns:0,bub:0,chill:0,cold:99,stop:0,carry:0,gas:S.gas,smb:0,marks:[]};speed=5;asked='';alarm=false;acc=0;press=null;ride=null;joked=-1e9;bud=null;shown=0;note='';layout();cv.focus({preventScroll:true})})
 // ── Open water course: texts for the sessions and steps in course.blood ──
 const COURSE=[,
- {t:'First breaths',at:'Pool, 5 m',s:'You learn to breathe, sink, float and look after your ears.',steps:['Let gas out of your BCD, the vest you wear, with Q or − and sink to 1.5 m.','Your ears feel the pressure. Press F or the button to equalize them. Do it every metre or two, before it hurts.','Swim to the yellow marker at the deep end. Stay under water.','Hover for 15 seconds without lying on the floor. Press + or − once, then wait to see what it does.','Swim up to the surface, gently.','Fill the BCD with E or + until you float high.','Swim to the ladder and climb out.']},
- {t:'Weights and hovering',at:'Pool, 5 m',s:'You find the right lead for your body and suit. Then you stop moving and stay where you are. The pool holds salt water, so your belt is right for the sea too.',steps:['Empty the BCD at the surface. Change the lead until the water reaches your eyes.','A full cylinder gets about 3 kg lighter during a dive. Put on 2 kg more, so you can still hold your last stop.','Hover for a minute within half a metre.','Swim to the yellow marker at the deep end.','Swim back to the marker without touching the floor.','Come up and fill the BCD.','Swim to the ladder and climb out.']},
- {t:'Down and up, slowly',at:'Sea, to 12 m',s:'Your first dive in the sea: a calm way down, your ears, an answer for your instructor, and a slow way up.',steps:['Swim out and go down to 5 m. Equalize on the way.','Go on to 10.5 m, but not past 12 m.','Your instructor asks if you are OK. Answer.','Hover for a minute between 8 and 11.5 m.','Rise no faster than 10 m a minute and spend 3 minutes at 5 m.','Come up and fill the BCD.','Swim back to the beach and climb out.']},
- {t:'Depth and gas',at:'Sea, to 12 m',s:'You keep one depth while you swim, know your pressure, and breathe from another diver’s cylinder.',steps:['Go down to between 8 and 10 m.','Stay between 8 and 10 m for 2 minutes while you swim.','“How much gas do you have?” Read your gauge and answer.','Your instructor plays out of gas with you. Take the spare mouthpiece.','Rise to 5 m together.','Come up and fill the BCD.','Swim back to the beach and climb out.']},
- {t:'Find your way back',at:'Sea, to 18 m',s:'You swim out along the reef, turn around, and come up where you started.',steps:['Go down to 10 m.','Swim out along the reef to the marker.','Turn around and find the marker near the beach. Stay under water.','Spend 3 minutes at 5 m.','Come up within 15 m of where you started and fill the BCD.','Swim to the beach and climb out.']},
- {t:'Your own dive',at:'Sea, to 18 m',s:'You make the plan and lead the dive. Your instructor only watches.',steps:['Go down to your planned depth, and no more than a metre past it.','Spend 5 minutes below 8 m. Turn back when you reach your turn pressure.','Swim back to the marker near the beach.','Spend 3 minutes at 5 m.','Come up near the beach with 50 bar or more and fill the BCD.','Swim to the beach and climb out.']}]
+ {t:tr`First breaths`,at:tr`Pool, 5 m`,s:tr`You learn to breathe, sink, float and look after your ears.`,steps:[tr`Let gas out of your BCD, the vest you wear, with Q or − and sink to 1.5 m.`,tr`Your ears feel the pressure. Press F or the button to equalize them. Do it every metre or two, before it hurts.`,tr`Swim to the yellow marker at the deep end. Stay under water.`,tr`Hover for 15 seconds without lying on the floor. Press + or − once, then wait to see what it does.`,tr`Swim up to the surface, gently.`,tr`Fill the BCD with E or + until you float high.`,tr`Swim to the ladder and climb out.`]},
+ {t:tr`Weights and hovering`,at:tr`Pool, 5 m`,s:tr`You find the right lead for your body and suit. Then you stop moving and stay where you are. The pool holds salt water, so your belt is right for the sea too.`,steps:[tr`Empty the BCD at the surface. Change the lead until the water reaches your eyes.`,tr`A full cylinder gets about 3 kg lighter during a dive. Put on 2 kg more, so you can still hold your last stop.`,tr`Hover for a minute within half a metre.`,tr`Swim to the yellow marker at the deep end.`,tr`Swim back to the marker without touching the floor.`,tr`Come up and fill the BCD.`,tr`Swim to the ladder and climb out.`]},
+ {t:tr`Down and up, slowly`,at:tr`Sea, to 12 m`,s:tr`Your first dive in the sea: a calm way down, your ears, an answer for your instructor, and a slow way up.`,steps:[tr`Swim out and go down to 5 m. Equalize on the way.`,tr`Go on to 10.5 m, but not past 12 m.`,tr`Your instructor asks if you are OK. Answer.`,tr`Hover for a minute between 8 and 11.5 m.`,tr`Rise no faster than 10 m a minute and spend 3 minutes at 5 m.`,tr`Come up and fill the BCD.`,tr`Swim back to the beach and climb out.`]},
+ {t:tr`Depth and gas`,at:tr`Sea, to 12 m`,s:tr`You keep one depth while you swim, know your pressure, and breathe from another diver’s cylinder.`,steps:[tr`Go down to between 8 and 10 m.`,tr`Stay between 8 and 10 m for 2 minutes while you swim.`,tr`“How much gas do you have?” Read your gauge and answer.`,tr`Your instructor plays out of gas with you. Take the spare mouthpiece.`,tr`Rise to 5 m together.`,tr`Come up and fill the BCD.`,tr`Swim back to the beach and climb out.`]},
+ {t:tr`Find your way back`,at:tr`Sea, to 18 m`,s:tr`You swim out along the reef, turn around, and come up where you started.`,steps:[tr`Go down to 10 m.`,tr`Swim out along the reef to the marker.`,tr`Turn around and find the marker near the beach. Stay under water.`,tr`Spend 3 minutes at 5 m.`,tr`Come up within 15 m of where you started and fill the BCD.`,tr`Swim to the beach and climb out.`]},
+ {t:tr`Your own dive`,at:tr`Sea, to 18 m`,s:tr`You make the plan and lead the dive. Your instructor only watches.`,steps:[tr`Go down to your planned depth, and no more than a metre past it.`,tr`Spend 5 minutes below 8 m. Turn back when you reach your turn pressure.`,tr`Swim back to the marker near the beach.`,tr`Spend 3 minutes at 5 m.`,tr`Come up near the beach with 50 bar or more and fill the BCD.`,tr`Swim to the beach and climb out.`]}]
 const EARNS={1:0,2:1,4:2,6:3}
 // Where a step wants the student: x of a marker, or a band of depths.
 const GUIDE={12:{x:33},13:{d:[1.5,3.7]},22:{d:[1.5,3.7]},23:{x:39},24:{x:17},30:{d:[5,5.6]},31:{d:[10.2,11.2]},33:{d:[8,11.7]},34:{d:[3,6.5]},40:{d:[8,10]},41:{d:[8,10]},44:{d:[4,6]},50:{d:[10,11]},51:{x:101},52:{x:44},53:{d:[3,6.5]},61:{d:[8,0]},62:{x:44},63:{d:[3,6.5]}}
 const code=()=>S.school*10+S.task
 let asked='',gauge=0
+const ask=t=>`<button data-a="0">${t}</button>`
 function lessonCard(){
   const el=$('task');el.hidden=!S.school;const belt=S.school===2&&S.task<2,to=$(belt&&S.mode?'task':'launch');if($('belt').parentNode!==to)belt&&S.mode?to.append($('belt')):$('godive').after($('belt'))
   if(!S.school)return
-  const L=COURSE[S.school],k=code(),set=(i,v)=>{if($(i).textContent!==v)$(i).textContent=v};set('t-step',`${L.t}, step ${S.task+1} of ${L.steps.length}`)
-  let t=L.steps[S.task];if(k===20&&S.bcd/(1.013+S.depth*.1005)<.3){const f=W.float_check(ptr);t=f>1.05?'You float too high. Add lead.':f<0?'You sink. Take off lead, and use + or your fins to come back up.':'That is it. Stay like this for a moment.'}
-  if(k===60)t=`Go down to about ${S.plan_depth} m, your plan. Do not pass ${S.plan_depth+1} m.`;if(k===61)t=`Spend 5 minutes below 8 m. Turn back at ${S.plan_turn} bar.`
+  const L=COURSE[S.school],k=code(),set=(i,v)=>{if($(i).textContent!==v)$(i).textContent=v};set('t-step',tr`${L.t}, step ${S.task+1} of ${L.steps.length}`)
+  let t=L.steps[S.task];if(k===20&&S.bcd/(1.013+S.depth*.1005)<.3){const f=W.float_check(ptr);t=f>1.05?tr`You float too high. Add lead.`:f<0?tr`You sink. Take off lead, and use + or your fins to come back up.`:tr`That is it. Stay like this for a moment.`}
+  if(k===60)t=tr`Go down to about ${S.plan_depth} m, your plan. Do not pass ${S.plan_depth+1} m.`;if(k===61)t=tr`Spend 5 minutes below 8 m. Turn back at ${S.plan_turn} bar.`
   set('t-text',t);set('kg',S.lead_kg+' kg')
   const need=W.lesson_time(ptr),bar=$('t-bar');bar.parentNode.hidden=!need||S.task>=L.steps.length-1;if(need)bar.style.width=Math.min(1,S.held/need)*100+'%'
   // The gauge question keeps its answers while the needle moves.
   if(k!==42)gauge=0;else if(!gauge||Math.abs(gauge-tank(0).bar)>12)gauge=Math.round(tank(0).bar/10)*10
-  const html=k===42?[gauge-50,gauge,gauge+40].sort((a,b)=>(a*7)%11-(b*7)%11).map(v=>`<button data-a="${v}">${v} bar</button>`).join(''):k===32?'<button data-a="0">Answer OK (F)</button>':k===43?'<button data-a="0">Take the mouthpiece (F)</button>':S.depth>.5?'<button data-a="0">Equalize ears (F)</button>':''
+  const html=k===42?[gauge-50,gauge,gauge+40].sort((a,b)=>(a*7)%11-(b*7)%11).map(v=>`<button data-a="${v}">${v} bar</button>`).join(''):k===32?ask(tr`Answer OK (F)`):k===43?ask(tr`Take the mouthpiece (F)`):S.depth>.5?ask(tr`Equalize ears (F)`):''
   if(html!==asked)$('t-act').innerHTML=asked=html
   $('t-act').classList.toggle('hurry',S.depth-S.ear>1.5&&k!==42)
 }
@@ -391,113 +393,115 @@ function pool(now){
 }
 // The six sessions on land.
 function school(){
-  const next=S.passed+1,done=S.passed>=6;$('school').hidden=done;$('godive').textContent=done?'Start the dive':`Start lesson ${next}`;$('free').hidden=done||S.passed<2;if(done)return
-  $('c-now').textContent=S.passed<2?'Your instructor stays with you the whole time. After two pool lessons you may also dive for fun, with a professional, to 12 m.':`You are a ${CERTS[S.passed<4?1:2]}. You may dive to ${W.depth_limit(ptr)} m with a professional.`
-  $('c-list').innerHTML=COURSE.slice(1).map((c,i)=>{const n=i+1,ok=n<=S.passed;return`<li class="${ok?'ok':n===next?'next':''}"><b>${n}. ${c.t}</b><span>${c.at}</span><small>${c.s}</small>${EARNS[n]!==undefined?`<small><b>${ok?'Earned':'Earns'}: ${CERTS[EARNS[n]]}</b></small>`:''}${n<=next?`<button data-study="${n}">${ok?'Practise again':'Start'}</button>`:''}</li>`}).join('')
+  const next=S.passed+1,done=S.passed>=6;$('school').hidden=done;$('godive').textContent=done?tr`Start the dive`:tr`Start lesson ${next}`;$('free').hidden=done||S.passed<2;if(done)return
+  $('c-now').textContent=S.passed<2?tr`Your instructor stays with you the whole time. After two pool lessons you may also dive for fun, with a professional, to 12 m.`:tr`You are a ${CERTS[S.passed<4?1:2]}. You may dive to ${W.depth_limit(ptr)} m with a professional.`
+  $('c-list').innerHTML=COURSE.slice(1).map((c,i)=>{const n=i+1,ok=n<=S.passed;return`<li class="${ok?'ok':n===next?'next':''}"><b>${n}. ${c.t}</b><span>${c.at}</span><small>${c.s}</small>${EARNS[n]!==undefined?`<small><b>${ok?tr`Earned: ${CERTS[EARNS[n]]}`:tr`Earns: ${CERTS[EARNS[n]]}`}</b></small>`:''}${n<=next?`<button data-study="${n}">${ok?tr`Practise again`:tr`Start`}</button>`:''}</li>`}).join('')
 }
 // ── Before the dive: briefing, self check, buddy check ──
 let study=0,stepNo=0,fault=-1,seen=-1,told='',mood=0
+const since=()=>S.since<120?tr`${Math.round(S.since)} minutes`:tr`${Math.floor(S.since/60)} hours`
 // How a suit does at `d` metres here.
-const chilly=(i,d)=>{const a=W.cold_in(ptr,i,d,.35),z=W.cold_in(ptr,i,d,1);return a>90?`Warm enough at ${d} m.`:`At ${d} m you shiver after ${Math.round(a)} minutes${z<=90?` and hypothermia ends the dive after ${Math.round(z)}`:''}.`}
+const chilly=(i,d)=>{const a=W.cold_in(ptr,i,d,.35),z=W.cold_in(ptr,i,d,1);return a>90?tr`Warm enough at ${d} m.`:tr`At ${d} m you shiver after ${Math.round(a)} minutes${z<=90?tr` and hypothermia ends the dive after ${Math.round(z)}`:''}.`}
 const plans=()=>{const t=tank(S.gas),m=mixOf(t),lim=study?W.lesson_limit(ptr,study):W.depth_limit(ptr),L=SITES[S.loc],oxy=mod(t.o2,1.4),deep=Math.min(lim,L.m,oxy),n=W.no_stop_at(ptr,deep),home=L.from,used=Math.round(100*Math.max(...Array.from({length:16},(_,i)=>W.tissue(ptr,i)))),row=(h,p,bad=0)=>({h,p,bad})
-  const C=COURSE[study],first=C&&{t:`Lesson ${study}: ${C.t}`,s:C.s,go:study<3?'Into the water':'Got it',rows:study<6?C.steps.slice(0,-2).map((x,i)=>row(`Step ${i+1}`,x)):[
-     row('Your plan',`<label>Deepest point <select id="p-depth">${[11,12,13,14,15,16,17].filter(d=>d<lim).map(d=>`<option value="${d}" ${d===S.plan_depth||lim===12?'selected':''}>${d} m</option>`).join('')}</select></label> <label>Turn back at <select id="p-turn">${[170,160,150,140,130,120,110,100].map(b=>`<option ${b===S.plan_turn?'selected':''} value="${b}">${b} bar</option>`).join('')}</select></label>`),
-     row('Instructor',`At ${S.plan_depth} m you have ${W.no_stop_at(ptr,S.plan_depth)} minutes without stops, and this dive needs about 15. ${S.plan_turn<120?'Coming home takes about as much gas as going out, so this turns late and leaves little for trouble. Pick a higher pressure if you can.':'Turning there leaves enough for the way home, the stop, and a reserve for two.'}`),
-     row('The rules','Go no more than a metre past your depth. Swim home once you reach your turn pressure. Come up with 50 bar or more.')]}
+  const C=COURSE[study],first=C&&{t:tr`Lesson ${study}: ${C.t}`,s:C.s,go:study<3?tr`Into the water`:tr`Got it`,rows:study<6?C.steps.slice(0,-2).map((x,i)=>row(tr`Step ${i+1}`,x)):[
+     row(tr`Your plan`,`<label>${tr`Deepest point`} <select id="p-depth">${[11,12,13,14,15,16,17].filter(d=>d<lim).map(d=>`<option value="${d}" ${d===S.plan_depth||lim===12?'selected':''}>${d} m</option>`).join('')}</select></label> <label>${tr`Turn back at`} <select id="p-turn">${[170,160,150,140,130,120,110,100].map(b=>`<option ${b===S.plan_turn?'selected':''} value="${b}">${b} bar</option>`).join('')}</select></label>`),
+     row(tr`Instructor`,tr`At ${S.plan_depth} m you have ${W.no_stop_at(ptr,S.plan_depth)} minutes without stops, and this dive needs about 15. ${S.plan_turn<120?tr`Coming home takes about as much gas as going out, so this turns late and leaves little for trouble. Pick a higher pressure if you can.`:tr`Turning there leaves enough for the way home, the stop, and a reserve for two.`}`),
+     row(tr`The rules`,tr`Go no more than a metre past your depth. Swim home once you reach your turn pressure. Come up with 50 bar or more.`)]}
   if(study&&study<3)return[first]
   return[
-   first||{t:'Briefing',s:`${L.n}. ${L.s}.`,go:'Got it',rows:[
-     row('How deep',`Stay above ${deep} m. ${deep===oxy&&oxy<lim?`Deeper than that, ${MIX[m][0]} is toxic.`:deep===lim?'That is the limit of your training.':'That is the deepest point here.'}`),
-     row('How long',n>=99?`At ${deep} m you have more than 99 minutes without stops.`:n<1?`At ${deep} m you need decompression stops right away. Stay shallower.`:`At ${deep} m you have ${n} minutes without stops, and more if you go up. Your computer keeps count.`),
-     row('Gas',`Turn back at 100 bar. Be out of the water with 50 or more.`),
-     row('The way up','No faster than 10 m a minute. If you were below 10 m, wait 3 minutes at 5 m.'),
-     ...(W.is_dark(ptr)?[row('Night dive','Keep your torch on and stay where you see your buddy’s light. Draw a big circle with the beam for OK. Never shine it in anyone’s eyes. The lamp at the surface shows the way home.')]:S.clock/60%24>=17?[row('Sunset',S.torch?'It gets dark at 19:00. Have your torch ready.':'It gets dark at 19:00, and you have no torch. Be out by then.',!S.torch)]:[]),
-     S.buddy?row('Your buddy','Stay close and answer the signs. If you lose each other, look around for a minute, then go up and meet there.'):row('Alone','Nobody can share gas with you. Turn back earlier than you think you need to.'),
-     row('Pay','10 coins for 10 minutes or more under water, deeper than 5 m. 50 more if you keep to this briefing.')]},
-   {t:'Self check',s:'Only you know how you feel. Any diver may call off any dive, without giving a reason.',go:'I am fit to dive',rows:[
-     row('You','Rested and fed, no alcohol, no blocked nose. If one of these is not true, stay dry today.'),
-     row('Last dive',S.since>=1440?'Long ago. Your body is clear of extra gas.':used<5?`${S.since<120?Math.round(S.since)+' minutes':Math.floor(S.since/60)+' hours'} ago. Nearly all the extra gas has left.`:`${S.since<120?Math.round(S.since)+' minutes':Math.floor(S.since/60)+' hours'} ago. Some of its gas is still in you (${used}% of the most you can surface with), so this dive is shorter.`,used>=50),
-     study?row('Cylinder','Air, 200 bar. The school has filled it for you.'):row('Cylinder',t.o2<.18?`${MIX[m][0]} cannot keep you awake at the surface. Start down on another cylinder.`:`${MIX[m][0]}, ${Math.round(t.bar)} bar. ${t.bar<150?'That is not a full one. Fill it before you go.':'Full enough to start.'}`,t.o2<.18||t.bar<150),
-     row('Suit',`${SUIT[S.suit][0]}, water ${L.t}. ${S.chill>.1?'You are still cold from the last dive. ':''}${chilly(S.suit,deep)}`,S.chill>.3||W.cold_in(ptr,S.suit,deep,1)<60),
-     row('Float check',`${S.lead_kg} kg on the belt. At the surface with an empty BCD, the water should reach your eyes. If you sink or bob higher, change the lead.`)]},
-   {t:S.buddy?'Buddy check':'Check your kit twice',s:'One of these may be wrong. Tap the one you would fix, or go if all is well.',go:'All OK, dive',rows:
+   first||{t:tr`Briefing`,s:`${L.n}. ${L.s}.`,go:tr`Got it`,rows:[
+     row(tr`How deep`,tr`Stay above ${deep} m. ${deep===oxy&&oxy<lim?tr`Deeper than that, ${MIX[m][0]} is toxic.`:deep===lim?tr`That is the limit of your training.`:tr`That is the deepest point here.`}`),
+     row(tr`How long`,n>=99?tr`At ${deep} m you have more than 99 minutes without stops.`:n<1?tr`At ${deep} m you need decompression stops right away. Stay shallower.`:tr`At ${deep} m you have ${n} minutes without stops, and more if you go up. Your computer keeps count.`),
+     row(tr`Gas`,tr`Turn back at 100 bar. Be out of the water with 50 or more.`),
+     row(tr`The way up`,tr`No faster than 10 m a minute. If you were below 10 m, wait 3 minutes at 5 m.`),
+     ...(W.is_dark(ptr)?[row(tr`Night dive`,tr`Keep your torch on and stay where you see your buddy’s light. Draw a big circle with the beam for OK. Never shine it in anyone’s eyes. The lamp at the surface shows the way home.`)]:S.clock/60%24>=17?[row(tr`Sunset`,S.torch?tr`It gets dark at 19:00. Have your torch ready.`:tr`It gets dark at 19:00, and you have no torch. Be out by then.`,!S.torch)]:[]),
+     S.buddy?row(tr`Your buddy`,tr`Stay close and answer the signs. If you lose each other, look around for a minute, then go up and meet there.`):row(tr`Alone`,tr`Nobody can share gas with you. Turn back earlier than you think you need to.`),
+     row(tr`Pay`,tr`10 coins for 10 minutes or more under water, deeper than 5 m. 50 more if you keep to this briefing.`)]},
+   {t:tr`Self check`,s:tr`Only you know how you feel. Any diver may call off any dive, without giving a reason.`,go:tr`I am fit to dive`,rows:[
+     row(tr`You`,tr`Rested and fed, no alcohol, no blocked nose. If one of these is not true, stay dry today.`),
+     row(tr`Last dive`,S.since>=1440?tr`Long ago. Your body is clear of extra gas.`:used<5?tr`${since()} ago. Nearly all the extra gas has left.`:tr`${since()} ago. Some of its gas is still in you (${used}% of the most you can surface with), so this dive is shorter.`,used>=50),
+     study?row(tr`Cylinder`,tr`Air, 200 bar. The school has filled it for you.`):row(tr`Cylinder`,t.o2<.18?tr`${MIX[m][0]} cannot keep you awake at the surface. Start down on another cylinder.`:tr`${MIX[m][0]}, ${Math.round(t.bar)} bar. ${t.bar<150?tr`That is not a full one. Fill it before you go.`:tr`Full enough to start.`}`,t.o2<.18||t.bar<150),
+     row(tr`Suit`,tr`${SUIT[S.suit][0]}, water ${L.t}. ${S.chill>.1?tr`You are still cold from the last dive. `:''}${chilly(S.suit,deep)}`,S.chill>.3||W.cold_in(ptr,S.suit,deep,1)<60),
+     row(tr`Float check`,tr`${S.lead_kg} kg on the belt. At the surface with an empty BCD, the water should reach your eyes. If you sink or bob higher, change the lead.`)]},
+   {t:S.buddy?tr`Buddy check`:tr`Check your kit twice`,s:tr`One of these may be wrong. Tap the one you would fix, or go if all is well.`,go:tr`All OK, dive`,rows:
      GEARUP().map(([h,good,bad,fix],i)=>({h,p:i===fault?bad:good,good,fix}))}]}
 // What is checked, how it looks when it is right, how it looks when it is not, and what was done about it.
 const GEARUP=()=>[
-  ['BCD','It fills, holds the gas and empties again.','You press + and nothing happens.','The hose had not clicked into the BCD. Now it fills. Without it you cannot float at the surface.'],
-  ['Weights',S.lead_kg?`${S.lead_kg} kg. One pull and the belt would drop.`:'No lead on, so nothing to drop.','The end of the belt is tucked under the BCD.','The belt is free now. In an emergency it must come off with one pull.'],
-  ['Clips','All closed, straps flat.','The chest clip hangs open.','Clip closed. An open one lets the cylinder slide around on your back.'],
-  ['Air',`${Math.round(tank(S.gas).bar)} bar. The needle stays still while you breathe.`,`${Math.round(tank(S.gas).bar)} bar, but the needle drops with every breath.`,'The valve was hardly open. Now it is open all the way. Always watch the gauge while you breathe.'],
-  ['Last look','Mask, fins and computer on. Nothing dangles.','Your spare mouthpiece hangs loose by your knees.','Clipped to your chest. Loose, it breaks coral, and your buddy could not find it.']]
+  ['BCD',tr`It fills, holds the gas and empties again.`,tr`You press + and nothing happens.`,tr`The hose had not clicked into the BCD. Now it fills. Without it you cannot float at the surface.`],
+  [tr`Weights`,S.lead_kg?tr`${S.lead_kg} kg. One pull and the belt would drop.`:tr`No lead on, so nothing to drop.`,tr`The end of the belt is tucked under the BCD.`,tr`The belt is free now. In an emergency it must come off with one pull.`],
+  [tr`Clips`,tr`All closed, straps flat.`,tr`The chest clip hangs open.`,tr`Clip closed. An open one lets the cylinder slide around on your back.`],
+  [tr`Air`,tr`${Math.round(tank(S.gas).bar)} bar. The needle stays still while you breathe.`,tr`${Math.round(tank(S.gas).bar)} bar, but the needle drops with every breath.`,tr`The valve was hardly open. Now it is open all the way. Always watch the gauge while you breathe.`],
+  [tr`Last look`,tr`Mask, fins and computer on. Nothing dangles.`,tr`Your spare mouthpiece hangs loose by your knees.`,tr`Clipped to your chest. Loose, it breaks coral, and your buddy could not find it.`]]
 const C_AT=()=>COURSE[study].at
 function brief(){
-  const all=plans(),p=all[stepNo],check=stepNo===2;$('b-step').textContent=all.length>1?`${stepNo+1} of 3`:C_AT();$('b-step').hidden=false;$('b-title').textContent=p.t;$('b-text').textContent=p.s
+  const all=plans(),p=all[stepNo],check=stepNo===2;$('b-step').textContent=all.length>1?tr`${stepNo+1} of 3`:C_AT();$('b-step').hidden=false;$('b-title').textContent=p.t;$('b-text').textContent=p.s
   $('b-rows').innerHTML=p.rows.map((r,i)=>check?`<li><button data-r="${i}" class="${i===seen?'fixed':''}"><b>${r.h}</b><span>${r.p}</span></button></li>`:`<li class="${r.bad?'warn':''}"><b>${r.h}</b><span>${r.p}</span></li>`).join('')
-  $('b-told').textContent=told||(p.rows.some(r=>r.bad)?'Something here needs your attention before you dive.':'');$('b-go').textContent=p.go}
-const prepare=n=>{if(W.is_dark(ptr)&&(n>2||!n&&!S.torch)){note=n?'Lessons in the sea are by day. Rest until morning.':DARK;layout();return}
+  $('b-told').textContent=told||(p.rows.some(r=>r.bad)?tr`Something here needs your attention before you dive.`:'');$('b-go').textContent=p.go}
+const prepare=n=>{if(W.is_dark(ptr)&&(n>2||!n&&!S.torch)){note=n?tr`Lessons in the sea are by day. Rest until morning.`:DARK;layout();return}
   study=n;stepNo=0;$('b-back').hidden=false;seen=-1;told='';mood=study&&study<3?1:0;fault=Math.floor(Math.random()*8);if(fault>4||fault===1&&!S.lead_kg)fault=-1;brief();$('brief').showModal();$('brief').scrollTop=0;$('b-go').focus({preventScroll:true})}
 $('godive').onclick=guard(()=>prepare(S.passed<6?S.passed+1:0));$('free').onclick=guard(()=>prepare(0))
 $('b-rows').onchange=guard(()=>{W.set_plan(ptr,+$('p-depth').value,+$('p-turn').value);sync();brief()})
 const mend=lead=>{const[h,,,fix]=GEARUP()[fault];seen=fault;fault=-1;told=`${lead} ${h}: ${fix}`}
 $('b-rows').onclick=guard(e=>{const b=e.target.closest('[data-r]');if(!b)return;const i=+b.dataset.r
-  if(i===fault){mend('Good catch.');mood=1}else if(i===seen)told='That one is fixed.';else{told=`${GEARUP()[i][0]} is fine. Look at the others.`;mood=0}
+  if(i===fault){mend(tr`Good catch.`);mood=1}else if(i===seen)told=tr`That one is fixed.`;else{told=tr`${GEARUP()[i][0]} is fine. Look at the others.`;mood=0}
   brief();document.querySelector(`[data-r="${i}"]`).focus()})
 function debrief(e){
-  stepNo=9;const all=e.kept.every(Boolean);$('b-step').hidden=true;$('b-title').textContent='Debriefing';mood=all?1:0
-  $('b-text').textContent=all?`Everything as planned, ${name}. That is how good divers dive.`:'Talk the dive over while you still remember it. This is where you learn the most.'
+  stepNo=9;const all=e.kept.every(Boolean);$('b-step').hidden=true;$('b-title').textContent=tr`Debriefing`;mood=all?1:0
+  $('b-text').textContent=all?tr`Everything as planned, ${name}. That is how good divers dive.`:tr`Talk the dive over while you still remember it. This is where you learn the most.`
   $('b-rows').innerHTML=POINTS.map(([h,yes,no],i)=>`<li class="${e.kept[i]?'':'warn'}"><b>${e.kept[i]?'✓':'✗'} ${h}</b><span>${e.kept[i]?yes:no.replace('{t}',mins(e.under))}</span></li>`).join('')
-  $('b-told').textContent=e.pay>=60?'You earned 10 coins for the dive and 50 for keeping to the briefing.':e.pay?'You earned 10 coins for the dive. Keep to the whole briefing for 50 more.':'No pay this time.'
-  $('b-go').textContent='Done';$('b-back').hidden=true;$('brief').showModal();$('brief').scrollTop=0;$('b-go').focus({preventScroll:true})}
+  $('b-told').textContent=e.pay>=60?tr`You earned 10 coins for the dive and 50 for keeping to the briefing.`:e.pay?tr`You earned 10 coins for the dive. Keep to the whole briefing for 50 more.`:tr`No pay this time.`
+  $('b-go').textContent=tr`Done`;$('b-back').hidden=true;$('brief').showModal();$('brief').scrollTop=0;$('b-go').focus({preventScroll:true})}
 $('b-go').onclick=guard(()=>{
   if(stepNo===9){$('brief').close();return}
   if(study===6&&!stepNo)W.set_plan(ptr,+$('p-depth').value,+$('p-turn').value);
   if(stepNo<2&&!(study&&study<3)){stepNo++;told='';brief();$('brief').scrollTop=0;return}
-  if(fault>=0&&stepNo===2){mend(S.buddy?'Your buddy stops you.':'Your second look finds it.');mood=10;brief();return}
+  if(fault>=0&&stepNo===2){mend(S.buddy?tr`Your buddy stops you.`:tr`Your second look finds it.`);mood=10;brief();return}
   $('brief').close();plunge()})
 $('b-back').onclick=()=>$('brief').close()
 const leave=guard(()=>{const e=entry(),lift=Math.abs(S.x-BOAT)>8,n=S.school,was=S.passed,own=S.cert,c=S.carry,r=S.carry_relic,fee=W.reef_fee(ptr),wasDeep=S.max_depth
   if(!W.climb(ptr))return
-  keep(e);sync();note=wasDeep>1?`Out of the water after ${Math.ceil(S.time)} minutes, ${Math.round(wasDeep)} m at the deepest. ${c?`You sold your finds for ${c} coins.`:'You came back empty-handed, but the current brings in something new before every dive.'}${e?.pay?` The dive paid ${e.pay}.`:''}${lift?' The boat found you by your DSMB.':''}${fee?` You broke coral on the bottom and paid ${fee} coins towards the reef.`:''}${r?` You found the ${SITES[S.loc].relic}!`:''}`:'Back ashore.'
-  if(n)note=S.passed>was?`Lesson ${n} passed.${S.passed<6?` Next: ${COURSE[S.passed+1].t.toLowerCase()}.`:''}`:was>=n?'Well practised.':`You left before the last step, so lesson ${n} is still open. Try it again whenever you like.`
+  keep(e);sync();note=wasDeep>1?tr`Out of the water after ${Math.ceil(S.time)} minutes, ${Math.round(wasDeep)} m at the deepest. ${c?tr`You sold your finds for ${c} coins.`:tr`You came back empty-handed, but the current brings in something new before every dive.`}${e?.pay?tr` The dive paid ${e.pay}.`:''}${lift?tr` The boat found you by your DSMB.`:''}${fee?tr` You broke coral on the bottom and paid ${fee} coins towards the reef.`:''}${r?tr` You found the ${SITES[S.loc].relic}!`:''}`:tr`Back ashore.`
+  if(n)note=S.passed>was?tr`Lesson ${n} passed.${S.passed<6?tr` Next: ${COURSE[S.passed+1].t.toLowerCase()}.`:''}`:was>=n?tr`Well practised.`:tr`You left before the last step, so lesson ${n} is still open. Try it again whenever you like.`
   save();layout();scrollTo(0,0);if(!n&&e)debrief(e)
-  if(n===6&&S.cert!==own)show('You are an Open Water Diver',`Congratulations, ${name}. You planned a dive, led it, and brought your buddy home. From now on you may dive to ${W.depth_limit(ptr)} m with a buddy, wherever a boat will take you.`,'Find things on the reef, choose your next course, and keep every dive a little inside your limits.','Go diving'),award(3)})
+  if(n===6&&S.cert!==own)show(tr`You are an Open Water Diver`,tr`Congratulations, ${name}. You planned a dive, led it, and brought your buddy home. From now on you may dive to ${W.depth_limit(ptr)} m with a buddy, wherever a boat will take you.`,tr`Find things on the reef, choose your next course, and keep every dive a little inside your limits.`,tr`Go diving`),award(3)})
 $('out').onclick=leave;$('buoy').onclick=shoot
-const rest=h=>guard(()=>{W.skip(ptr,h);sync();note=h===1?'An hour of rest. Your fast tissues are nearly clear, the slow ones barely changed.':'A day later. The current has uncovered new finds.';save();layout()})
-const DARK='It is dark, and you have no torch. Buy one in the dive shop, or rest until morning.'
-$('dusk').onclick=guard(()=>{const h=S.clock/60%24,was=W.is_dark(ptr);W.skip(ptr,((was?8:20)-h+24)%24);sync();note=was?'Good morning. The sun is up.':S.torch?'The sun has set. The reef looks different by torchlight, and finds pay half more.':DARK;save();layout();$('dusk').focus({preventScroll:true})})
+const rest=h=>guard(()=>{W.skip(ptr,h);sync();note=h===1?tr`An hour of rest. Your fast tissues are nearly clear, the slow ones barely changed.`:tr`A day later. The current has uncovered new finds.`;save();layout()})
+const DARK=tr`It is dark, and you have no torch. Buy one in the dive shop, or rest until morning.`
+$('dusk').onclick=guard(()=>{const h=S.clock/60%24,was=W.is_dark(ptr);W.skip(ptr,((was?8:20)-h+24)%24);sync();note=was?tr`Good morning. The sun is up.`:S.torch?tr`The sun has set. The reef looks different by torchlight, and finds pay half more.`:DARK;save();layout();$('dusk').focus({preventScroll:true})})
 $('hour').onclick=rest(1);$('day').onclick=rest(24)
 let sure=0
-$('reset').onclick=()=>{if(Date.now()-sure<4000){name='';logs=[];try{[NAME,BOOK].forEach(k=>localStorage.removeItem(k))}catch{};fresh();drawLog()}else{sure=Date.now();$('reset').textContent='Erase this game?';setTimeout(()=>$('reset').textContent='Start over',4000)}}
-const fresh=(ask=true)=>{const me=S&&[S.age,S.height,S.weight,S.male],cards=S&&[S.cert,S.passed];try{localStorage.removeItem(KEY)}catch{};try{W.init(ptr);if(!ask){W.enroll(ptr,...me,99);sync();A[HEAD+FIELDS.indexOf('cert')]=cards[0];A[HEAD+FIELDS.indexOf('passed')]=cards[1]}W.plan(ptr);sync()}catch{location.reload();return}won=broken=false;cur=null;note='A new start, with one cylinder of air. Your training stays with you.';$('end').hidden=true;layout();scrollTo(0,0)}
-$('again').onclick=()=>{if(S?.dead&&S.school&&!broken){W.retry(ptr);sync();$('end').hidden=true;note='A good night’s sleep, and a fresh cylinder.';save();layout();scrollTo(0,0)}else if(S&&!S.dead&&!broken)$('end').hidden=true;else fresh(!S?.age)}
+$('reset').onclick=()=>{if(Date.now()-sure<4000){name='';logs=[];try{[NAME,BOOK].forEach(k=>localStorage.removeItem(k))}catch{};fresh();drawLog()}else{sure=Date.now();$('reset').textContent=tr`Erase this game?`;setTimeout(()=>$('reset').textContent=tr`Start over`,4000)}}
+const fresh=(ask=true)=>{const me=S&&[S.age,S.height,S.weight,S.male],cards=S&&[S.cert,S.passed];try{localStorage.removeItem(KEY)}catch{};try{W.init(ptr);if(!ask){W.enroll(ptr,...me,99);sync();A[HEAD+FIELDS.indexOf('cert')]=cards[0];A[HEAD+FIELDS.indexOf('passed')]=cards[1]}W.plan(ptr);sync()}catch{location.reload();return}won=broken=false;cur=null;note=tr`A new start, with one cylinder of air. Your training stays with you.`;$('end').hidden=true;layout();scrollTo(0,0)}
+$('again').onclick=()=>{if(S?.dead&&S.school&&!broken){W.retry(ptr);sync();$('end').hidden=true;note=tr`A good night’s sleep, and a fresh cylinder.`;save();layout();scrollTo(0,0)}else if(S&&!S.dead&&!broken)$('end').hidden=true;else fresh(!S?.age)}
 $('w-go').onclick=guard(()=>{const w=$('w-name');w.value=w.value.trim();if(!w.reportValidity())return
   if($('who').classList.contains('only')){write(NAME,name=w.value);layout();drawLog();return}
   const f=['age','height','weight','male','cert'].map(k=>$('w-'+k)),c=f[4],young=c.value&&c.value<99&&f[0].value&&W.cert_info(+c.value,1)
-  c.setCustomValidity(young>+f[0].value?`You must be at least ${young} for this one`:'');if(!f.every(i=>i.reportValidity()))return
+  c.setCustomValidity(young>+f[0].value?tr`You must be at least ${young} for this one`:'');if(!f.every(i=>i.reportValidity()))return
   if(W.enroll(ptr,...f.map(i=>+i.value))){write(NAME,name=w.value);sync();save();layout();drawLog();$('godive').focus({preventScroll:true})}})
 $('who').oninput=()=>$('w-cert').setCustomValidity('')
-$('mate').onchange=guard(e=>{W.set_buddy(ptr,e.target.checked?1:0);sync();note=S.buddy?'Your buddy comes along.':'You dive alone, to 30 m at most. Nobody will help you down there, so your second cylinder has to.';save();layout()})
+$('mate').onchange=guard(e=>{W.set_buddy(ptr,e.target.checked?1:0);sync();note=S.buddy?tr`Your buddy comes along.`:tr`You dive alone, to 30 m at most. Nobody will help you down there, so your second cylinder has to.`;save();layout()})
 $('who').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')$('w-go').click()}
 $('belt').onclick=$('shore').onclick=guard(e=>{const l=e.target.closest('[data-study]');if(l)return prepare(+l.dataset.study);const b=e.target.closest('[data-do]');if(!b)return
   const[a,i,j]=b.dataset.do.split(' '),id=b.dataset.do
-  if(a==='fill'){W.fill(ptr,+i,+j);note=`Cylinder filled with ${MIX[j][0]}.`}
-  if(a==='buy'){W.buy(ptr,+i);note=`${GEAR[i][0]} is yours.`}
+  if(a==='fill'){W.fill(ptr,+i,+j);note=tr`Cylinder filled with ${MIX[j][0]}.`}
+  if(a==='buy'){W.buy(ptr,+i);note=tr`${GEAR[i][0]} is yours.`}
   if(a==='lead'){W.set_lead(ptr,S.lead_kg+ +i);if(S.mode){sync();return}}
-  let won=-1;if(a==='course'&&W.course(ptr,+i)){won=+i}if(won>=0)note=`Three days later you have a new card: ${CERTS[i]}.`
-  if(a==='metal'){W.set_metal(ptr,+i,+j);note=`${j==='1'?'Aluminium':'Steel'} cylinder it is.`}
-  if(a==='wear'&&W.wear(ptr,+i))note=`You put on the ${SUIT[i][0].toLowerCase()}.`
-  if(a==='fly'&&W.fly(ptr,+i)){note=`Welcome to ${SITES[i].n}. The ${SITES[i].relic} lies at the deep end.`;scrollTo(0,0)}
-  W.plan(ptr);sync();save();layout();if(won>=0){show(`New certification: ${CERTS[won]}`,`Congratulations, ${name}. Three days of lessons paid off.`,`${PERKS[won]}.`,'Continue');award(won)}else document.querySelector(`[data-do="${id}"]`)?.focus({preventScroll:true})})
+  let won=-1;if(a==='course'&&W.course(ptr,+i)){won=+i}if(won>=0)note=tr`Three days later you have a new card: ${CERTS[i]}.`
+  if(a==='metal'){W.set_metal(ptr,+i,+j);note=tr`${j==='1'?tr`Aluminium`:tr`Steel`} cylinder it is.`}
+  if(a==='wear'&&W.wear(ptr,+i))note=tr`You put on the ${SUIT[i][0].toLowerCase()}.`
+  if(a==='fly'&&W.fly(ptr,+i)){note=tr`Welcome to ${SITES[i].n}. The ${SITES[i].relic} lies at the deep end.`;scrollTo(0,0)}
+  W.plan(ptr);sync();save();layout();if(won>=0){show(tr`New certification: ${CERTS[won]}`,tr`Congratulations, ${name}. Three days of lessons paid off.`,`${PERKS[won]}.`,tr`Continue`);award(won)}else document.querySelector(`[data-do="${id}"]`)?.focus({preventScroll:true})})
 const SPEEDS=[1,5,10,30,60]
-$('speed').innerHTML=SPEEDS.map(s=>`<button data-s="${s}">${s}×</button>`).join('')
-$('speed').onclick=e=>{const b=e.target.closest('button');if(b){speed=+b.dataset.s;cv.focus({preventScroll:true})}}
+$('speed').innerHTML=SPEEDS.map(s=>`<button data-s="${s}">${s}×</button>`).join('')+`<button class="lang" lang="${TONGUE[0]}" aria-label="${TONGUE[1]}">${TONGUE[2]}</button>`
+document.querySelectorAll('.lang:empty').forEach(b=>{b.textContent=TONGUE[1];b.lang=TONGUE[0]})
+$('speed').onclick=e=>{const b=e.target.closest('[data-s]');if(b){speed=+b.dataset.s;cv.focus({preventScroll:true})}}
 $('tanks').innerHTML=[0,1,2,3].map(i=>`<button data-t="${i}"><span></span><span class="num"></span><span class="g"><i></i></span><small></small></button>`).join('')
 $('tanks').onclick=guard(e=>{const b=e.target.closest('button');if(b){W.use_gas(ptr,+b.dataset.t);W.plan(ptr);sync();cv.focus({preventScroll:true})}})
 $('tissue').innerHTML=$('load').innerHTML='<i></i>'.repeat(16)
 $('lessons').innerHTML=LESSONS.map(l=>`<div><h3>${l[0]}</h3><p>${l[1]}</p></div>`).join('')
 
 // ── Shore ──
-const idcard=i=>`<div class="id"><small>Certified diver</small><b>${CERTS[i]}</b><span>${esc(name)}</span><small>${W.cert_info(i,0)?`To ${W.cert_info(i,0)} m`:PERKS[i]}</small></div>`
+const idcard=i=>`<div class="id"><small>${tr`Certified diver`}</small><b>${CERTS[i]}</b><span>${esc(name)}</span><small>${W.cert_info(i,0)?tr`To ${W.cert_info(i,0)} m`:PERKS[i]}</small></div>`
 const award=i=>{$('e-dive').innerHTML=idcard(i);$('e-dive').hidden=false}
 function bars(el){[...el.children].forEach((b,i)=>{const v=W.tissue(ptr,i);b.style.height=Math.max(0,Math.min(1,v))*100+'%';b.className=v>1?'hot':''})}
 function layout(){
@@ -509,55 +513,55 @@ function layout(){
   const all=!S.age||S.male===.5,ask=all||!name;$('who').classList.toggle('only',!all);if(ask&&$('who').hidden){ // .5: saved when sex could be left out
     if(S.age)['age','height','weight'].forEach(k=>$('w-'+k).value=S[k]);$('w-name').value=name;$('who').hidden=false;$('w-name').focus({preventScroll:true})}
   $('who').hidden=!ask
-  $('kg').textContent=S.lead_kg+' kg';$('dusk').textContent=W.is_dark(ptr)?'Rest until morning':'Wait for nightfall'
+  $('kg').textContent=S.lead_kg+' kg';$('dusk').textContent=W.is_dark(ptr)?tr`Rest until morning`:tr`Wait for nightfall`
   const L=SITES[S.loc],found=[0,1,2,3].filter(i=>S.relics>>i&1).length
-  $('site').textContent=L.n;$('when').textContent=`Day ${Math.floor(now/1440)+1}, ${String(Math.floor(h)).padStart(2,'0')}:${String(now%60).padStart(2,'0')}. ${L.s}, ${L.m} m.`
-  $('purse').innerHTML=`${esc(name)}<br>${S.coins} coins<br>${found} of 4 relics`
-  const lim=W.depth_limit(ptr);$('pair').hidden=!has(8);$('mate').disabled=!tank(1).own&&!!S.buddy;$('pair').title=tank(1).own?'':'Diving alone needs a side cylinder';school();$('mate').checked=!!S.buddy
-  const mine=CERTS.filter((c,i)=>i>2&&has(i));$('card').textContent=mine.length?`You may go to ${lim} m. A course takes three days.`:'These open once you are an Open Water Diver.'
+  $('site').textContent=L.n;$('when').textContent=tr`Day ${Math.floor(now/1440)+1}, ${String(Math.floor(h)).padStart(2,'0')}:${String(now%60).padStart(2,'0')}. ${L.s}, ${L.m} m.`
+  $('purse').innerHTML=`${esc(name)}<br>${tr`${S.coins} coins`}<br>${tr`${found} of 4 relics`}`
+  const lim=W.depth_limit(ptr);$('pair').hidden=!has(8);$('mate').disabled=!tank(1).own&&!!S.buddy;$('pair').title=tank(1).own?'':tr`Diving alone needs a side cylinder`;school();$('mate').checked=!!S.buddy
+  const mine=CERTS.filter((c,i)=>i>2&&has(i));$('card').textContent=mine.length?tr`You may go to ${lim} m. A course takes three days.`:tr`These open once you are an Open Water Diver.`
   $('ids').innerHTML=CERTS.map((c,i)=>has(i)&&(i>2||i===top())?idcard(i):'').join('')
-  $('courses').innerHTML=CERTS.map((c,i)=>{if(i<4||has(i))return'';const[d,age,p,...need]=[0,1,2,3,4].map(k=>W.cert_info(i,k)),miss=need.filter(n=>!has(n)).map(n=>CERTS[n]);const no=miss.length?`Needs ${miss.join(' and ')}`:S.age<age?`From ${age} years`:'';return`<button data-do="course ${i}" ${no||p>S.coins?'disabled':''}>${c}<small>${PERKS[i]}</small><small><b>${p} coins${no?'. '+no:''}</b></small></button>`}).join('')||'<p>You hold every card there is here.</p>'
+  $('courses').innerHTML=CERTS.map((c,i)=>{if(i<4||has(i))return'';const[d,age,p,...need]=[0,1,2,3,4].map(k=>W.cert_info(i,k)),miss=need.filter(n=>!has(n)).map(n=>CERTS[n]);const no=miss.length?tr`Needs ${miss.join(tr` and `)}`:S.age<age?tr`From ${age} years`:'';return`<button data-do="course ${i}" ${no||p>S.coins?'disabled':''}>${c}<small>${PERKS[i]}</small><small><b>${tr`${p} coins`}${no?'. '+no:''}</b></small></button>`}).join('')||`<p>${tr`You hold every card there is here.`}</p>`
   $('say').textContent=note;$('say').hidden=!note
   const left=Math.max(0,1440-S.since),t=`${Math.floor(left/60)} h ${Math.round(left%60)} min`
-  $('flytext').textContent=left?`Do not fly for ${t}`:'You are clear to fly'
+  $('flytext').textContent=left?tr`Do not fly for ${t}`:tr`You are clear to fly`
   $('nofly').firstChild.style.width=left/14.4+'%'
-  $('flynote').textContent=left?'Boarding a plane before then gives you decompression sickness in the air.':'Dive again whenever you like. After a dive, the 24-hour count starts over.'
+  $('flynote').textContent=left?tr`Boarding a plane before then gives you decompression sickness in the air.`:tr`Dive again whenever you like. After a dive, the 24-hour count starts over.`
   bars($('load'))
   $('cyl').innerHTML=[0,1,2,3].map(i=>[i,tank(i)]).filter(([,t])=>t.own).map(([i,t])=>{const m=mixOf(t)
-    return`<div class="cyl" style="--c:${MIX[m][1]}"><div><h3>${i?'Side':'Back'} cylinder, ${t.vol} L</h3><p class="num">${MIX[m][0]}, ${Math.round(t.bar)} bar</p><div class="metal">${['Steel','Aluminium'].map((n,k)=>`<button data-do="metal ${i} ${k}" aria-pressed="${(S.alu>>i&1)===k}">${n}</button>`).join('')}</div></div><div class="mix">${MIX.map((x,j)=>{const p=W.mix_info(j,2,t.vol),o=W.mix_info(j,0,1),he=W.mix_info(j,1,1),lv=W.mix_info(j,3,1),no=!has(lv)
-      return`<button data-do="fill ${i} ${j}" aria-pressed="${j===m}" ${no||p>S.coins||(j===m&&t.bar>199)?'disabled':''}>${x[0]}<small>${p?p+' coins':'Free'}<br>${no?'Needs '+CERTS[lv]:range(o,he)}</small></button>`}).join('')}</div></div>`}).join('')
-  $('suits').innerHTML=SUIT.map((x,i)=>{const has=S.suits>>i&1,p=W.suit_cost(i);return`<button data-do="wear ${i}" class="${i===S.suit?'here':''}" ${i===S.suit||(!has&&p>S.coins)?'disabled':''}>${x[0]}<small>${x[1]}</small><small>Here: ${chilly(i,Math.min(lim,L.m)).replace(/^A/,'a').replace(/^W/,'w')}</small><small><b>${i===S.suit?'You are wearing it':has?'Owned':p+' coins'}</b></small></button>`}).join('')
+    return`<div class="cyl" style="--c:${MIX[m][1]}"><div><h3>${i?tr`Side cylinder, ${t.vol} L`:tr`Back cylinder, ${t.vol} L`}</h3><p class="num">${MIX[m][0]}, ${Math.round(t.bar)} bar</p><div class="metal">${[tr`Steel`,tr`Aluminium`].map((n,k)=>`<button data-do="metal ${i} ${k}" aria-pressed="${(S.alu>>i&1)===k}">${n}</button>`).join('')}</div></div><div class="mix">${MIX.map((x,j)=>{const p=W.mix_info(j,2,t.vol),o=W.mix_info(j,0,1),he=W.mix_info(j,1,1),lv=W.mix_info(j,3,1),no=!has(lv)
+      return`<button data-do="fill ${i} ${j}" aria-pressed="${j===m}" ${no||p>S.coins||(j===m&&t.bar>199)?'disabled':''}>${x[0]}<small>${p?tr`${p} coins`:tr`Free`}<br>${no?tr`Needs ${CERTS[lv]}`:range(o,he)}</small></button>`}).join('')}</div></div>`}).join('')
+  $('suits').innerHTML=SUIT.map((x,i)=>{const has=S.suits>>i&1,p=W.suit_cost(i);return`<button data-do="wear ${i}" class="${i===S.suit?'here':''}" ${i===S.suit||(!has&&p>S.coins)?'disabled':''}>${x[0]}<small>${x[1]}</small><small>${tr`Here: ${chilly(i,Math.min(lim,L.m)).replace(/^./,c=>c.toLowerCase())}`}</small><small><b>${i===S.suit?tr`You are wearing it`:has?tr`Owned`:tr`${p} coins`}</b></small></button>`}).join('')
   const own=[tank(0).vol>12,tank(3).own,S.torch,S.scooter,S.smb]
-  $('gear').innerHTML=GEAR.map((x,i)=>`<button data-do="buy ${i}" ${own[i]||W.gear_cost(ptr,i)>S.coins?'disabled':''}>${x[0]}<small>${x[1]}</small><small><b>${own[i]?'Owned':W.gear_cost(ptr,i)+' coins'}</b></small></button>`).join('')
-  $('sites').innerHTML=SITES.slice(0,4).map((x,i)=>{const top=Math.ceil(W.bottom(i,BOAT)),no=top>lim;return`<button data-do="fly ${i}" class="${i===S.loc?'here':''}" ${i===S.loc||no||W.fare()>S.coins?'disabled':''}>${x.n}<small>${x.s}, down to ${x.m} m. Water ${x.t}</small><small>Relic: ${x.relic}${S.relics>>i&1?', found':''}</small><small><b>${i===S.loc?'You are here':no?`Starts at ${top} m, too deep for you`:W.fare()+' coins to fly'}</b></small></button>`}).join('')
-  if(S.relics===15&&!won){won=true;show('All four relics',`You found every relic in ${S.dives} dives and got home without a single bubble.`,'Keep diving if you like: the current still uncovers new finds each day.','Keep diving')}
+  $('gear').innerHTML=GEAR.map((x,i)=>`<button data-do="buy ${i}" ${own[i]||W.gear_cost(ptr,i)>S.coins?'disabled':''}>${x[0]}<small>${x[1]}</small><small><b>${own[i]?tr`Owned`:tr`${W.gear_cost(ptr,i)} coins`}</b></small></button>`).join('')
+  $('sites').innerHTML=SITES.slice(0,4).map((x,i)=>{const top=Math.ceil(W.bottom(i,BOAT)),no=top>lim;return`<button data-do="fly ${i}" class="${i===S.loc?'here':''}" ${i===S.loc||no||W.fare()>S.coins?'disabled':''}>${x.n}<small>${tr`${x.s}, down to ${x.m} m. Water ${x.t}`}</small><small>${tr`Relic: ${x.relic}`}${S.relics>>i&1?tr`, found`:''}</small><small><b>${i===S.loc?tr`You are here`:no?tr`Starts at ${top} m, too deep for you`:tr`${W.fare()} coins to fly`}</b></small></button>`}).join('')
+  if(S.relics===15&&!won){won=true;show(tr`All four relics`,tr`You found every relic in ${S.dives} dives and got home without a single bubble.`,tr`Keep diving if you like: the current still uncovers new finds each day.`,tr`Keep diving`)}
 }
 function show(t,w,r,b,art=0,joke='',real=''){scene=art;sceneAt=0;$('e-pics').hidden=false;$('e-joke').textContent=joke;$('e-joke').hidden=!joke;$('e-real').textContent=real;$('end').classList.toggle('calm',art===0||art===9);document.querySelectorAll('.e-h').forEach(h=>h.hidden=!real);profile();$('e-title').textContent=t;$('e-what').textContent=w;$('e-rule').textContent=r;$('again').textContent=b;$('end').hidden=false;$('again').focus({preventScroll:true})}
 // A last word, and what the same thing means outside the game.
-const REAL=[,['You opened the bottle too fast, and you were the soda.','Aching joints, a rash, tingling or weak legs after a dive can all be decompression sickness. Breathe pure oxygen, call for help at once and get to a pressure chamber, sooner rather than later. The computer cannot tell which part of the body is hit: its 16 tissues are only a calculation.'],
-  ['Express lift to the surface. Unfortunately it was one way.','Never hold your breath on the way up: the air in your lungs swells and can tear them. Keep breathing, and look up as you rise.'],
-  ['Even oxygen can be too much of a good thing.','Twitching lips, ringing ears, tunnel vision or nausea can come first, but often there is no warning. That is why divers read the label on every cylinder before they breathe from it.'],
-  ['A dive to fall asleep for. That is not a compliment.','You feel no need for air when oxygen runs low, because that feeling comes from carbon dioxide. Nothing warns you, so divers check the mix before every breath from a new cylinder.'],
-  ['The cylinder is empty. The sea, on the other hand, is full.','Out of gas, you signal your buddy, take the spare mouthpiece, hold on to each other and go up slowly. Looking at your gauge every few minutes means you never have to.'],
-  ['Last seen offering the regulator to a fish.','It happens to everybody who goes deep enough, on some days earlier than on others. It clears within minutes when you go up, so rise a few metres at the first odd feeling.'],
-  ['A window seat, with complimentary bubbles.','Common advice is to wait at least 12 hours after one easy dive, 18 after several, and longer after decompression stops. A full 24 hours covers nearly everyone.'],
-  ['Fresh from the sea and frozen the same day.','Shivering means the dive is over. If somebody stops shivering while still cold, that is an emergency: get them dry, warm and seen by a doctor.'],
-  ['Nobody is hurt. Time to warm up, have something hot to drink and talk it over.','Divers who go past their training rarely plan to. They follow a fish or sink while looking at something else. Check your depth as often as a driver checks the mirror.']]
+const REAL=[,[tr`You opened the bottle too fast, and you were the soda.`,tr`Aching joints, a rash, tingling or weak legs after a dive can all be decompression sickness. Breathe pure oxygen, call for help at once and get to a pressure chamber, sooner rather than later. The computer cannot tell which part of the body is hit: its 16 tissues are only a calculation.`],
+  [tr`Express lift to the surface. Unfortunately it was one way.`,tr`Never hold your breath on the way up: the air in your lungs swells and can tear them. Keep breathing, and look up as you rise.`],
+  [tr`Even oxygen can be too much of a good thing.`,tr`Twitching lips, ringing ears, tunnel vision or nausea can come first, but often there is no warning. That is why divers read the label on every cylinder before they breathe from it.`],
+  [tr`A dive to fall asleep for. That is not a compliment.`,tr`You feel no need for air when oxygen runs low, because that feeling comes from carbon dioxide. Nothing warns you, so divers check the mix before every breath from a new cylinder.`],
+  [tr`The cylinder is empty. The sea, on the other hand, is full.`,tr`Out of gas, you signal your buddy, take the spare mouthpiece, hold on to each other and go up slowly. Looking at your gauge every few minutes means you never have to.`],
+  [tr`Last seen offering the regulator to a fish.`,tr`It happens to everybody who goes deep enough, on some days earlier than on others. It clears within minutes when you go up, so rise a few metres at the first odd feeling.`],
+  [tr`A window seat, with complimentary bubbles.`,tr`Common advice is to wait at least 12 hours after one easy dive, 18 after several, and longer after decompression stops. A full 24 hours covers nearly everyone.`],
+  [tr`Fresh from the sea and frozen the same day.`,tr`Shivering means the dive is over. If somebody stops shivering while still cold, that is an emergency: get them dry, warm and seen by a doctor.`],
+  [tr`Nobody is hurt. Time to warm up, have something hot to drink and talk it over.`,tr`Divers who go past their training rarely plan to. They follow a fish or sink while looking at something else. Check your depth as often as a driver checks the mirror.`]]
 function death(){
   const d=S.depth.toFixed(0),m=MIX[mixOf(tank(S.gas))][0]
-  const E=[,['Decompression sickness',`You came up with ${Math.round(S.gf*100)}% of the gas pressure your tissues can stand. The gas came out as bubbles. ${S.lead<5?'The fastest parts of the model were the most overloaded, which happens when you rise too soon after a deep dive.':S.lead<11?'The middle parts of the model were the most overloaded, which happens when you skip or shorten stops.':'The slowest parts of the model were the most overloaded, which builds up over long or repeated dives.'}`,'When the computer shows a stop, wait at that depth until it clears. If you overstay the no-stop time, make sure you carry enough gas for the stops.'],
-  ['You came up too fast','Gas came out of your blood faster than your lungs could filter it, and the bubbles made you gravely ill.','Stay at 10 m/min or less, and slow down more in the last 10 m, where the gas in your BCD swells fastest. Let some out as you rise, before it carries you.'],
-  ['Oxygen seizure',`Breathing ${m} at ${d} m gave a pO₂ of ${S.ppo2.toFixed(2)} bar. You convulsed and lost your regulator.`,`Stay at pO₂ 1.4 or below. ${m} is only safe to ${mod(tank(S.gas).o2,1.4)} m, or ${mod(tank(S.gas).o2,1.6)} m at a short deco stop.`],
-  ['You passed out',`${m} at ${d} m holds too little oxygen: a pO₂ of ${S.ppo2.toFixed(2)} bar. You blacked out without any warning.`,'Lean trimix is a bottom gas. Start down on a richer mix, and switch once pO₂ is above 0.18.'],
-  ['Out of gas',`Your cylinder ran dry at ${d} m and you did not reach other gas in time.`,'Turn back at 100 bar at the latest, and be on the way up with 50. Gas goes faster at depth: at 30 m you breathe four times as much as at the surface.'],
-  ['Nitrogen narcosis',`At ${d} m on ${m} you were too narcotic to look after yourself, and lost consciousness.`,'Treat 30 to 40 m as the floor for air and nitrox. Deeper than that, use trimix.'],
-  ['Bent on the plane',`You flew only ${Math.floor(S.since/60)} hours after diving. In the thin cabin air, the gas left in your body formed bubbles.`,'Wait 24 hours after your last dive before you fly. In the game the rule is strict. In life the risk fades slowly, without a sharp line.'],
-  ['Hypothermia',`The ${Math.round(S.water)}° water took your body heat faster than you could make it, and you passed out.`,'Wear a suit made for the water you dive in, and head up when you start to shiver.'],
-  [S.buddy?'Your buddy ended the dive':'You ended the dive',`You went past ${W.depth_limit(ptr)} m, your limit as ${CERTS[top()]}${S.age<15?' at your age':S.buddy?'':' without a buddy'}. Nothing broke this time, but you have not learned yet what to do down there if it does. In this game the limit ends the dive.`,'Level off a few metres before your limit, and add gas to the BCD early: the deeper you are, the faster you sink. To go deeper, take the next course.']][S.dead]
+  const E=[,[tr`Decompression sickness`,tr`You came up with ${Math.round(S.gf*100)}% of the gas pressure your tissues can stand. The gas came out as bubbles. ${S.lead<5?tr`The fastest parts of the model were the most overloaded, which happens when you rise too soon after a deep dive.`:S.lead<11?tr`The middle parts of the model were the most overloaded, which happens when you skip or shorten stops.`:tr`The slowest parts of the model were the most overloaded, which builds up over long or repeated dives.`}`,tr`When the computer shows a stop, wait at that depth until it clears. If you overstay the no-stop time, make sure you carry enough gas for the stops.`],
+  [tr`You came up too fast`,tr`Gas came out of your blood faster than your lungs could filter it, and the bubbles made you gravely ill.`,tr`Stay at 10 m/min or less, and slow down more in the last 10 m, where the gas in your BCD swells fastest. Let some out as you rise, before it carries you.`],
+  [tr`Oxygen seizure`,tr`Breathing ${m} at ${d} m gave a pO₂ of ${S.ppo2.toFixed(2)} bar. You convulsed and lost your regulator.`,tr`Stay at pO₂ 1.4 or below. ${m} is only safe to ${mod(tank(S.gas).o2,1.4)} m, or ${mod(tank(S.gas).o2,1.6)} m at a short deco stop.`],
+  [tr`You passed out`,tr`${m} at ${d} m holds too little oxygen: a pO₂ of ${S.ppo2.toFixed(2)} bar. You blacked out without any warning.`,tr`Lean trimix is a bottom gas. Start down on a richer mix, and switch once pO₂ is above 0.18.`],
+  [tr`Out of gas`,tr`Your cylinder ran dry at ${d} m and you did not reach other gas in time.`,tr`Turn back at 100 bar at the latest, and be on the way up with 50. Gas goes faster at depth: at 30 m you breathe four times as much as at the surface.`],
+  [tr`Nitrogen narcosis`,tr`At ${d} m on ${m} you were too narcotic to look after yourself, and lost consciousness.`,tr`Treat 30 to 40 m as the floor for air and nitrox. Deeper than that, use trimix.`],
+  [tr`Bent on the plane`,tr`You flew only ${Math.floor(S.since/60)} hours after diving. In the thin cabin air, the gas left in your body formed bubbles.`,tr`Wait 24 hours after your last dive before you fly. In the game the rule is strict. In life the risk fades slowly, without a sharp line.`],
+  [tr`Hypothermia`,tr`The ${Math.round(S.water)}° water took your body heat faster than you could make it, and you passed out.`,tr`Wear a suit made for the water you dive in, and head up when you start to shiver.`],
+  [S.buddy?tr`Your buddy ended the dive`:tr`You ended the dive`,tr`You went past ${W.depth_limit(ptr)} m, your limit as ${CERTS[top()]}${S.age<15?tr` at your age`:S.buddy?'':tr` without a buddy`}. Nothing broke this time, but you have not learned yet what to do down there if it does. In this game the limit ends the dive.`,tr`Level off a few metres before your limit, and add gas to the BCD early: the deeper you are, the faster you sink. To go deeper, take the next course.`]][S.dead]
   keep(entry());save();document.body.classList.remove('wet');$('hud').hidden=true
-  if(S.school){const lim=W.depth_limit(ptr),x=[,,'You were rising too fast.',,,'Your cylinder was empty.',,,'You were getting too cold.',`You went past ${lim} m, the limit for this lesson.`,'You went down without equalizing, and your ears hurt.',S.depth>S.plan_depth+1?`You went past your planned ${S.plan_depth} m.`:`You swam on after reaching ${S.plan_turn} bar, where you had planned to turn.`][S.dead]||'Something was about to go wrong.'
-    show('Your instructor stopped the lesson',x,S.dead===10?'Press F every metre or two on the way down. If it hurts, go up a little first.':S.dead===11?'Look at your depth and pressure every minute, and start home a little early.':E[S.dead][2],'Try again',9,'Nobody is hurt, and mistakes are what lessons are for.',S.dead===10?'Never force it. A blocked nose or a cold is a good reason to stay dry, because hurt ears can take weeks to heal.':S.dead===11?'A plan only helps if you stick to it. Your buddy counts on it too.':REAL[S.dead][1]);return}
-  show(...E,'Start again',S.dead,...REAL[S.dead])
+  if(S.school){const lim=W.depth_limit(ptr),x=[,,tr`You were rising too fast.`,,,tr`Your cylinder was empty.`,,,tr`You were getting too cold.`,tr`You went past ${lim} m, the limit for this lesson.`,tr`You went down without equalizing, and your ears hurt.`,S.depth>S.plan_depth+1?tr`You went past your planned ${S.plan_depth} m.`:tr`You swam on after reaching ${S.plan_turn} bar, where you had planned to turn.`][S.dead]||tr`Something was about to go wrong.`
+    show(tr`Your instructor stopped the lesson`,x,S.dead===10?tr`Press F every metre or two on the way down. If it hurts, go up a little first.`:S.dead===11?tr`Look at your depth and pressure every minute, and start home a little early.`:E[S.dead][2],tr`Try again`,9,tr`Nobody is hurt, and mistakes are what lessons are for.`,S.dead===10?tr`Never force it. A blocked nose or a cold is a good reason to stay dry, because hurt ears can take weeks to heal.`:S.dead===11?tr`A plan only helps if you stick to it. Your buddy counts on it too.`:REAL[S.dead][1]);return}
+  show(...E,tr`Start again`,S.dead,...REAL[S.dead])
 }
 
 // ── Dive HUD ──
@@ -572,51 +576,51 @@ function pace(busy){
 const flag=(id,b)=>$(id).classList.toggle('bad',!!b)
 function hud(rate,now){
   const t=tank(S.gas),stop=S.stop>0,set=(i,v)=>{if($(i).textContent!==v)$(i).textContent=v}
-  const lim=W.depth_limit(ptr),room=lim-S.depth;set('l-depth',`Depth, limit ${lim}`);set('c-depth',S.depth.toFixed(1));set('l-ndl',stop?`Stop at ${S.stop} m`:'No-stop min');set('c-ndl',stop?`${S.stop_min} min`:S.ndl>=99?'99+':String(S.ndl));flag('b-ndl',stop||S.ndl<4)
+  const lim=W.depth_limit(ptr),room=lim-S.depth;set('l-depth',tr`Depth, limit ${lim}`);set('c-depth',S.depth.toFixed(1));set('l-ndl',stop?tr`Stop at ${S.stop} m`:tr`No-stop min`);set('c-ndl',stop?`${S.stop_min} min`:S.ndl>=99?'99+':String(S.ndl));flag('b-ndl',stop||S.ndl<4)
   set('c-time',mins(S.time));set('c-max',S.max_depth.toFixed(0));set('c-tts',`${S.tts} min`);set('c-po2',S.ppo2.toFixed(2));flag('b-po2',S.ppo2>1.42||S.ppo2<.18)
   set('c-cns',Math.round(S.cns*100)+'%');flag('b-cns',S.cns>.8);set('c-bub',Math.round(S.bubble*100)+'%');flag('b-bub',S.bubble>.35)
   set('c-water',Math.round(S.water)+'°');const nx=Math.min(1,S.narc);set('c-narc',Math.round(nx*100)+'%');flag('b-narc',nx>.35);$('hud').style.setProperty('--fuzz',(nx<.05?0:.3+nx*2.2)*(calm?1:.75+.25*Math.sin(now/600))+'px')
   set('c-warm',Math.round((1-S.chill)*100)+'%');flag('b-warm',S.chill>.5)
   const vol=S.bcd/(1.013+S.depth*.1005);set('v-text',`BCD ${vol.toFixed(1)} L`);$('v-bar').style.width=vol/.16+'%'
   $('rate').firstChild.style.left=Math.max(0,Math.min(1,rate/20))*100+'%';bars($('tissue'))
-  document.querySelectorAll('#speed button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===speed))
-  $('bag').textContent=S.carry?`Finds: ${S.carry} coins`:'No finds yet';const fee=W.reef_fee(ptr);if(fee)$('bag').textContent=`Finds: ${S.carry}, reef −${fee}`
+  document.querySelectorAll('#speed [data-s]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===speed))
+  $('bag').textContent=S.carry?tr`Finds: ${S.carry} coins`:tr`No finds yet`;const fee=W.reef_fee(ptr);if(fee)$('bag').textContent=tr`Finds: ${S.carry}, reef −${fee}`
   ;[...$('tanks').children].forEach((b,i)=>{const t=tank(i),m=mixOf(t);b.hidden=!t.own;if(!t.own)return
-    b.style.setProperty('--c',MIX[m][1]);b.setAttribute('aria-pressed',i===S.gas);const c=b.children;c[0].textContent=`${i+1}. ${MIX[m][0]}`;c[1].textContent=Math.ceil(t.bar);c[2].firstChild.style.width=t.bar/2+'%';c[2].firstChild.className=t.bar<50?'low':'';c[3].textContent=`${t.vol} L, breathe ${range(t.o2,t.he)}`})
+    b.style.setProperty('--c',MIX[m][1]);b.setAttribute('aria-pressed',i===S.gas);const c=b.children;c[0].textContent=`${i+1}. ${MIX[m][0]}`;c[1].textContent=Math.ceil(t.bar);c[2].firstChild.style.width=t.bar/2+'%';c[2].firstChild.className=t.bar<50?'low':'';c[3].textContent=tr`${t.vol} L, breathe ${range(t.o2,t.he)}`})
   lessonCard()
-  const near=Math.abs(S.x-BOAT)<=8,up=S.depth<=.5;pick=S.smb===2&&!S.school;$('out').hidden=!((near||pick)&&up);$('out').textContent=pick&&!near?'Board the boat':'Climb out'
+  const near=Math.abs(S.x-BOAT)<=8,up=S.depth<=.5;pick=S.smb===2&&!S.school;$('out').hidden=!((near||pick)&&up);$('out').textContent=pick&&!near?tr`Board the boat`:tr`Climb out`
   $('buoy').hidden=!(S.smb===1&&!S.school&&S.depth>=3&&S.depth<=15&&S.max_depth>S.depth+2)
   const home=SITES[S.loc].from
   const down=S.touch>.1&&W.bottom(S.loc,S.x)-S.depth<1
-  const [msg,bad]=t.bar<=0&&S.depth>=.3?[S.buddy?'Out of gas! Switch cylinder, or breathe from your buddy and go up':'Out of gas! Switch cylinder or get to the surface',1]
-    :S.ppo2<.16?['Too little oxygen! Switch to a richer gas',1]:S.ppo2>1.62?[`Oxygen is toxic here, pO₂ ${S.ppo2.toFixed(2)}! Go up or switch gas`,1]
-    :S.school&&S.depth-S.ear>1.5?['Your ears hurt! Equalize now, or go up a little',1]
-    :room<1||(rate<-2&&room<1-rate*.2)?[`Your limit is ${lim} m. Add gas to the BCD and level off`,1]
-    :rate>10.5&&S.depth>.3?[`Too fast: ${Math.round(rate)} m/min. Let gas out of the BCD`,rate>13]
-    :rate<-22&&S.depth>2?[`Sinking at ${Math.round(-rate)} m/min`,1]
-    :S.bubble>.5?['Bubbles are forming in your body. Stop rising and wait',1]
-    :S.gf>1?['You passed your limit! Go back down to your stop',1]
-    :S.narc>.7?['You are badly narcotic and close to passing out. Go up',1]
-    :S.cns>.8?['Your oxygen clock is almost full. Breathe a leaner gas',1]:S.blackout>.2?['You are close to blacking out. Go up',1]
-    :W.stops_past_training(ptr)&&stop?[`You owe more stops than you are trained for. Go up to ${S.stop} m now`,1]
-    :stop&&S.depth<S.stop-.6?[`You passed your stop. Go back to ${S.stop} m`,1]
-    :t.bar<50&&S.depth>1?['Under 50 bar. Head up now',1]
-    :S.chill>.75?['You are dangerously cold, and your hands are numb. End the dive now',1]
-    :S.narc>.3?['Narcosis: your hands are slow and clumsy. Go shallower to clear your head',1]
-    :S.hint>=0?[`Cylinder ${S.hint+1} is safe here and clears gas faster`,0]
-    :stop&&Math.abs(S.depth-S.stop)<=1?[`Hold ${S.stop} m for ${S.stop_min} min`,0]:stop?[`You owe a stop at ${S.stop} m for ${S.stop_min} min`,0]
-    :S.ppo2>1.42?['pO₂ above 1.4. Go a little shallower',0]:S.ndl<4&&S.depth>6?[`${S.ndl} minutes left before you need stops`,0]
-    :S.max_depth>10&&S.safety>0&&S.depth<9&&S.depth>1?[`Safety stop at 5 m: ${mins(S.safety)} to go`,0]
-    :down?[S.touch<.25?'You are on the bottom. Lift off before you break coral':'You are breaking coral and stirring up sand! Add gas to the BCD',S.touch>=.25]
-    :!S.torch&&S.depth>1&&S.loc!==4&&W.is_dark(ptr)?['It is dark and you have no torch. Head home and end the dive',0]
-    :S.silt>.3?['You cannot see through the sand you stirred up. Swim out of the cloud',0]
-    :t.bar<100&&Math.abs(S.x-BOAT)>20&&S.depth>1?[pick?'Under 100 bar. Time to go up along your line':`Under 100 bar. Turn back to the ${home}`,0]
-    :S.narc>.03?['You feel light-headed. Nitrogen narcosis is setting in',0]:up&&!near&&!S.school?[pick?'The boat has seen your DSMB and is here for you':`Swim back to the ${home}`,0]
-    :S.work>.35?['You are out of breath and burning gas fast. Let go of Shift, or press closer to the diver',0]
-    :S.chill>.35?[`You are shivering and use more gas. The ${SUIT[S.suit][0]} is too thin for ${Math.round(S.water)}° water`,0]
-    :S.chill>.15&&S.chill<.22?['You are getting cold. Watch your body heat',0]
-    :S.x>215||S.x<-15?['Open sea, nothing to find out here. Turn back',0]
-    :S.school?['',0]:S.max_depth<1.5?['Q or − lets gas out of the BCD, E or + adds gas. Arrow keys or press and hold to swim. Shift kicks hard',0]:pace()<speed*.8?[`Time slows down near your limit of ${lim} m`,0]:['',0]
+  const [msg,bad]=t.bar<=0&&S.depth>=.3?[S.buddy?tr`Out of gas! Switch cylinder, or breathe from your buddy and go up`:tr`Out of gas! Switch cylinder or get to the surface`,1]
+    :S.ppo2<.16?[tr`Too little oxygen! Switch to a richer gas`,1]:S.ppo2>1.62?[tr`Oxygen is toxic here, pO₂ ${S.ppo2.toFixed(2)}! Go up or switch gas`,1]
+    :S.school&&S.depth-S.ear>1.5?[tr`Your ears hurt! Equalize now, or go up a little`,1]
+    :room<1||(rate<-2&&room<1-rate*.2)?[tr`Your limit is ${lim} m. Add gas to the BCD and level off`,1]
+    :rate>10.5&&S.depth>.3?[tr`Too fast: ${Math.round(rate)} m/min. Let gas out of the BCD`,rate>13]
+    :rate<-22&&S.depth>2?[tr`Sinking at ${Math.round(-rate)} m/min`,1]
+    :S.bubble>.5?[tr`Bubbles are forming in your body. Stop rising and wait`,1]
+    :S.gf>1?[tr`You passed your limit! Go back down to your stop`,1]
+    :S.narc>.7?[tr`You are badly narcotic and close to passing out. Go up`,1]
+    :S.cns>.8?[tr`Your oxygen clock is almost full. Breathe a leaner gas`,1]:S.blackout>.2?[tr`You are close to blacking out. Go up`,1]
+    :W.stops_past_training(ptr)&&stop?[tr`You owe more stops than you are trained for. Go up to ${S.stop} m now`,1]
+    :stop&&S.depth<S.stop-.6?[tr`You passed your stop. Go back to ${S.stop} m`,1]
+    :t.bar<50&&S.depth>1?[tr`Under 50 bar. Head up now`,1]
+    :S.chill>.75?[tr`You are dangerously cold, and your hands are numb. End the dive now`,1]
+    :S.narc>.3?[tr`Narcosis: your hands are slow and clumsy. Go shallower to clear your head`,1]
+    :S.hint>=0?[tr`Cylinder ${S.hint+1} is safe here and clears gas faster`,0]
+    :stop&&Math.abs(S.depth-S.stop)<=1?[tr`Hold ${S.stop} m for ${S.stop_min} min`,0]:stop?[tr`You owe a stop at ${S.stop} m for ${S.stop_min} min`,0]
+    :S.ppo2>1.42?[tr`pO₂ above 1.4. Go a little shallower`,0]:S.ndl<4&&S.depth>6?[tr`${S.ndl} minutes left before you need stops`,0]
+    :S.max_depth>10&&S.safety>0&&S.depth<9&&S.depth>1?[tr`Safety stop at 5 m: ${mins(S.safety)} to go`,0]
+    :down?[S.touch<.25?tr`You are on the bottom. Lift off before you break coral`:tr`You are breaking coral and stirring up sand! Add gas to the BCD`,S.touch>=.25]
+    :!S.torch&&S.depth>1&&S.loc!==4&&W.is_dark(ptr)?[tr`It is dark and you have no torch. Head home and end the dive`,0]
+    :S.silt>.3?[tr`You cannot see through the sand you stirred up. Swim out of the cloud`,0]
+    :t.bar<100&&Math.abs(S.x-BOAT)>20&&S.depth>1?[pick?tr`Under 100 bar. Time to go up along your line`:tr`Under 100 bar. Turn back to the ${home}`,0]
+    :S.narc>.03?[tr`You feel light-headed. Nitrogen narcosis is setting in`,0]:up&&!near&&!S.school?[pick?tr`The boat has seen your DSMB and is here for you`:tr`Swim back to the ${home}`,0]
+    :S.work>.35?[tr`You are out of breath and burning gas fast. Let go of Shift, or press closer to the diver`,0]
+    :S.chill>.35?[tr`You are shivering and use more gas. The ${SUIT[S.suit][0]} is too thin for ${Math.round(S.water)}° water`,0]
+    :S.chill>.15&&S.chill<.22?[tr`You are getting cold. Watch your body heat`,0]
+    :S.x>215||S.x<-15?[tr`Open sea, nothing to find out here. Turn back`,0]
+    :S.school?['',0]:S.max_depth<1.5?[tr`Q or − lets gas out of the BCD, E or + adds gas. Arrow keys or press and hold to swim. Shift kicks hard`,0]:pace()<speed*.8?[tr`Time slows down near your limit of ${lim} m`,0]:['',0]
   const a=$('alert');a.hidden=!msg;if(a.textContent!==msg)a.textContent=msg;a.classList.toggle('bad',!!bad)
   alarm=!!bad
 }
@@ -816,7 +820,7 @@ function home(now){
       const on=(x,s,fn)=>sprite(x,floorAt(x)+.08,s,fn)
       on(-8.5,1,()=>{ // Dive hut
         g.fillStyle=N('#8b5f3d');g.fillRect(-2.6,-2.7,5.2,2.7);for(let i=0;i<13;i++)line([[-2.6+i*.43,-2.7],[-2.6+i*.43,0]],N('#74492d'),.045);g.fillStyle=N('#24434a');g.fillRect(-1.9,-2.1,1.7,1.05);g.fillStyle=N('#ead9b0');g.fillRect(-2.05,-1.08,2,.14);g.fillStyle=N('#17606c');g.fillRect(.7,-2.05,1.1,2.05);oval(1.6,-1,.06,.06,N('#f4c430'))
-        poly([[-3.3,-2.6],[-2.4,-4],[2.4,-4],[3.3,-2.6]],N('#cda45c'));for(let i=0;i<19;i++)line([[-3.1+i*.345,-2.52+rnd(i)*.16],[-2.3+i*.255,-3.95]],N(i&1?'#b1873f':'#e2bf79'),.08);g.fillStyle=N('#fbf5e4');g.fillRect(-1.1,-3.5,2.2,.62);g.fillStyle=N('#e8432c');g.font='700 .5px "Barlow Condensed",sans-serif';g.textAlign='center';g.fillText('DIVE SHOP',0,-3.02)})
+        poly([[-3.3,-2.6],[-2.4,-4],[2.4,-4],[3.3,-2.6]],N('#cda45c'));for(let i=0;i<19;i++)line([[-3.1+i*.345,-2.52+rnd(i)*.16],[-2.3+i*.255,-3.95]],N(i&1?'#b1873f':'#e2bf79'),.08);g.fillStyle=N('#fbf5e4');g.fillRect(-1.1,-3.5,2.2,.62);g.fillStyle=N('#e8432c');g.font='700 .5px "Barlow Condensed",sans-serif';g.textAlign='center';g.fillText(tr`DIVE SHOP`,0,-3.02)})
       on(-2.6,1,()=>{ // Rack of tanks and a drying suit
         for(let i=0;i<4;i++){const k=['#d3dfe0','#f4c430','#d3dfe0','#7cc36a'][i];line([[-1.1+i*.42,-.18],[-1.1+i*.42,-1.15]],N('#4b6268'),.33);line([[-1.1+i*.42,-.18],[-1.1+i*.42,-1.13]],N(k),.26);line([[-1.1+i*.42,-1.32],[-1.1+i*.42,-1.42]],N('#5b7278'),.1)}line([[-1.4,-.62],[.5,-.62]],N('#7a5637'),.12);line([[-1.4,0],[-1.4,-.8]],N('#7a5637'),.12);line([[.5,0],[.5,-.8]],N('#7a5637'),.12)
         line([[1,0],[1,-2.2],[2.4,-2.2],[2.4,0]],N('#7a5637'),.1);blob([[1.35,-2.1],[2.05,-2.1],[2.15,-1.2],[2,-.4],[1.75,-.9],[1.45,-.4],[1.3,-1.2]],N('#1b3b46'));line([[1.7,-2],[1.7,-1.1]],N('#e8432c'),.07)})
@@ -826,7 +830,7 @@ function home(now){
       banner(sx(6.4),sy(floorAt(6.4)),now)
     }else{const b=wave(BOAT,now)*1.2;g.save();g.translate(X-ppm*2,Y+b*ppm);g.scale(ppm,ppm);g.rotate(calm?0:Math.sin(now/1300)*.018)
       oval(-4.5,.62,.1,.5,N('#4b6268'));oval(-4.55,.85,.09,.42,N('#d29a2e'));g.fillStyle=N('#24434a');g.fillRect(-4.6,.3,.9,.35)
-      blob([[-5.3,-1.55],[2,-1.5],[6.9,-2.15],[6.3,-.7],[4.9,.7],[-4.3,.75],[-4.9,-.2]],grad(0,-2,0,.7,N('#ffffff'),N('#dfe5de')));blob([[-4.95,-.3],[5.9,-.3],[4.9,.7],[-4.3,.75]],grad(0,-.3,0,.7,N('#1c7280'),N('#0f424d')));line([[-5.05,-.62],[6.2,-.72]],N('#e8432c'),.11);line([[-5.2,-1.42],[2.4,-1.4],[6.7,-2]],N('#b98a58'),.12);g.fillStyle=N('#17606c');g.font='700 .55px "Barlow Condensed",sans-serif';g.textAlign='left';g.fillText('BOTTOM TIME',1.9,-.88)
+      blob([[-5.3,-1.55],[2,-1.5],[6.9,-2.15],[6.3,-.7],[4.9,.7],[-4.3,.75],[-4.9,-.2]],grad(0,-2,0,.7,N('#ffffff'),N('#dfe5de')));blob([[-4.95,-.3],[5.9,-.3],[4.9,.7],[-4.3,.75]],grad(0,-.3,0,.7,N('#1c7280'),N('#0f424d')));line([[-5.05,-.62],[6.2,-.72]],N('#e8432c'),.11);line([[-5.2,-1.42],[2.4,-1.4],[6.7,-2]],N('#b98a58'),.12);g.fillStyle=N('#17606c');g.font='700 .55px "Barlow Condensed",sans-serif';g.textAlign='left';g.fillText('GNJURKO',1.9,-.88)
       for(const x of[-2.2,-.3])oval(x,-1,.2,.14,N('#24434a'));for(const x of[-3.6,.9]){line([[x,-1.4],[x,-.75]],N('#f7f5ec'),.04);oval(x,-.5,.16,.3,N('#f4c430'))}
       poly([[-1.9,-1.45],[-1.5,-3.75],[2,-3.75],[3.1,-1.55]],grad(0,-3.7,0,-1.5,N('#ffffff'),N('#e4e8df')));const glass=night>.5?'#ffdf9a':'#2d6f7b';poly([[-1.25,-2.1],[-1.05,-3.3],[-.05,-3.3],[-.05,-2.1]],glass);poly([[.2,-2.1],[.2,-3.3],[.95,-3.3],[1.05,-2.1]],glass);poly([[1.25,-2.1],[1.15,-3.3],[1.8,-3.3],[2.45,-2.1]],glass);line([[-1,-3.1],[-.6,-2.3]],'rgba(255,255,255,.3)',.09);line([[.4,-3.1],[.7,-2.3]],'rgba(255,255,255,.3)',.09)
       poly([[-2.2,-3.7],[2.8,-3.7],[2.5,-4.02],[-2,-4.02]],N('#e8432c'));line([[.2,-4],[.3,-5.3]],N('#dfe5de'),.08);g.fillStyle=N('#f7f5ec');const w=calm?.6:Math.cos(now/700)*.6;g.fillRect(.3-Math.abs(w),-4.75,Math.abs(w)*2,.13);line([[1.6,-4],[1.9,-5.6]],N('#5b7278'),.04)
@@ -841,8 +845,8 @@ function home(now){
 function banner(x,y,now){const h=ppm*2.3,w=ppm*1.5,s=calm?0:Math.sin(now/300)*ppm*.1,e=calm?0:Math.sin(now/300+1.6)*ppm*.1;line([[x,y],[x,y-h]],'#f7f5ec',ppm*.1);g.fillStyle='#e8432c';g.beginPath();g.moveTo(x,y-h);g.quadraticCurveTo(x+w/2,y-h+e,x+w,y-h+s);g.lineTo(x+w,y-h+ppm+s);g.quadraticCurveTo(x+w/2,y-h+ppm+e,x,y-h+ppm);g.fill();bend([[x+ppm*.08,y-h+ppm*.1],[x+w/2,y-h+ppm*.5+e],[x+w-ppm*.08,y-h+ppm*.9+s]],'#fff',ppm*.2)}
 // ── Hand signs: the buddy seen from the front, in a square of 2.4 units around 0,0; numbered like `sign` in dive.blood ──
 // What to do about each sign, for the card under water.
-const DO=[,'All well? Then let’s go.','End the dive. Rise slowly.','Rise slower, and kick gently.','Stop here, no deeper. Add gas to the BCD.','Take my spare mouthpiece. We go up together.','Wait here, between 3 and 6 m.','Wait at this depth until the stop clears.','Go back down to your stop.','Swim back to where we started.','Check your gas and switch cylinder.','Rise a little. You are touching the reef.']
-const SIGNS=[,['OK','Thumb and index finger make a ring. It means all is well and asks the same of you: answer with the same sign.'],['Go up','Thumb up, moving up. It never means “good” under water. It means end the dive and rise.'],['Slow down','A flat hand pats the water. You are rising too fast, or kicking too hard.'],['Level off','A flat hand sweeps from side to side. Stay at this depth, go no deeper.'],['Share my gas','A spare mouthpiece held out to you. You are out of gas: take it and go up together.'],['Safety stop','Three fingers under a flat hand. Wait three minutes at 5 m.'],['Deco stop','Little finger up. Your body holds too much gas: wait here until the stop clears.'],['Go down','Thumb down, moving down. You are above your stop: go back down to it.'],['Turn around','A raised finger draws circles. Time to head back to the boat or beach.'],['Something is wrong','An open hand rocks from side to side. Check your gas and switch cylinder.'],['Off the bottom','A flat hand, palm up, lifts. You are touching the reef: rise a little.']]
+const DO=[,tr`All well? Then let’s go.`,tr`End the dive. Rise slowly.`,tr`Rise slower, and kick gently.`,tr`Stop here, no deeper. Add gas to the BCD.`,tr`Take my spare mouthpiece. We go up together.`,tr`Wait here, between 3 and 6 m.`,tr`Wait at this depth until the stop clears.`,tr`Go back down to your stop.`,tr`Swim back to where we started.`,tr`Check your gas and switch cylinder.`,tr`Rise a little. You are touching the reef.`]
+const SIGNS=[,['OK',tr`Thumb and index finger make a ring. It means all is well and asks the same of you: answer with the same sign.`],[tr`Go up`,tr`Thumb up, moving up. It never means “good” under water. It means end the dive and rise.`],[tr`Slow down`,tr`A flat hand pats the water. You are rising too fast, or kicking too hard.`],[tr`Level off`,tr`A flat hand sweeps from side to side. Stay at this depth, go no deeper.`],[tr`Share my gas`,tr`A spare mouthpiece held out to you. You are out of gas: take it and go up together.`],[tr`Safety stop`,tr`Three fingers under a flat hand. Wait three minutes at 5 m.`],[tr`Deco stop`,tr`Little finger up. Your body holds too much gas: wait here until the stop clears.`],[tr`Go down`,tr`Thumb down, moving down. You are above your stop: go back down to it.`],[tr`Turn around`,tr`A raised finger draws circles. Time to head back to the boat or beach.`],[tr`Something is wrong`,tr`An open hand rocks from side to side. Check your gas and switch cylinder.`],[tr`Off the bottom`,tr`A flat hand, palm up, lifts. You are touching the reef: rise a little.`]]
 const INK='#06262e'
 // One layer of a hand: all outlines first, then all skin, so the parts melt into one shape.
 const skin=(...p)=>{for(const[q,w]of p)(q.length>2?bend:line)(q,INK,w+.075);for(const[q,w]of p)(q.length>2?bend:line)(q,'#f2bb90',w);for(const[q,w]of p)if(w<.14)(q.length>2?bend:line)(q.map(([x,y])=>[x-w*.18,y]),'#fbd3b0',w*.3)}
@@ -936,19 +940,21 @@ function profile(){
   const el=$('e-dive'),ok=S.dead&&S.dead!==7&&track.length>4&&track[0][0]<1;el.hidden=!ok;if(!ok)return
   const p=[...track,[S.time,S.depth]],T=S.time,lim=W.depth_limit(ptr),D=Math.max(S.max_depth*1.15,3),x=v=>8+v/T*304,y=v=>18+v/D*88,last=[x(T),y(S.depth)]
   const right=last[1]>70?-12:24
-  el.innerHTML=`<svg viewBox="0 0 320 128" role="img" aria-label="Your dive: ${Math.ceil(T)} minutes, ${S.max_depth.toFixed(0)} m at the deepest, ended at ${S.depth.toFixed(0)} m"><rect width="320" height="128" rx="8" fill="#04222b"/><path d="M8 18H312" stroke="#7fd6e0" stroke-width="1.5"/>${lim<D?`<path d="M8 ${y(lim)}H312" stroke="#f4c430" stroke-dasharray="5 5"/><text x="12" y="${y(lim)-5}" fill="#f4c430">Your limit, ${lim} m</text>`:''}<path d="M${p.map(([a,b])=>x(a).toFixed(1)+' '+y(b).toFixed(1)).join('L')}" fill="none" stroke="#e4f4f1" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${last[0]}" cy="${last[1]}" r="6" fill="#e8432c" stroke="#fff" stroke-width="2"/><text x="308" y="${last[1]+right}" text-anchor="end" fill="#fff">${S.depth.toFixed(0)} m</text><text x="12" y="123" fill="#b5d5d2">Your dive, ${Math.ceil(T)} min</text></svg>`
+  el.innerHTML=`<svg viewBox="0 0 320 128" role="img" aria-label="${tr`Your dive: ${Math.ceil(T)} minutes, ${S.max_depth.toFixed(0)} m at the deepest, ended at ${S.depth.toFixed(0)} m`}"><rect width="320" height="128" rx="8" fill="#04222b"/><path d="M8 18H312" stroke="#7fd6e0" stroke-width="1.5"/>${lim<D?`<path d="M8 ${y(lim)}H312" stroke="#f4c430" stroke-dasharray="5 5"/><text x="12" y="${y(lim)-5}" fill="#f4c430">${tr`Your limit, ${lim} m`}</text>`:''}<path d="M${p.map(([a,b])=>x(a).toFixed(1)+' '+y(b).toFixed(1)).join('L')}" fill="none" stroke="#e4f4f1" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${last[0]}" cy="${last[1]}" r="6" fill="#e8432c" stroke="#fff" stroke-width="2"/><text x="308" y="${last[1]+right}" text-anchor="end" fill="#fff">${S.depth.toFixed(0)} m</text><text x="12" y="123" fill="#b5d5d2">${tr`Your dive, ${Math.ceil(T)} min`}</text></svg>`
 }
 
 // ── Logbook ──
-const OUTCOME=[,'Decompression sickness','Came up too fast','Oxygen seizure','Passed out: too little oxygen','Ran out of gas','Nitrogen narcosis','','Hypothermia','Went past the depth limit','Hurt ears','Left the plan']
+const OUTCOME=[,tr`Decompression sickness`,tr`Came up too fast`,tr`Oxygen seizure`,tr`Passed out: too little oxygen`,tr`Ran out of gas`,tr`Nitrogen narcosis`,'',tr`Hypothermia`,tr`Went past the depth limit`,tr`Hurt ears`,tr`Left the plan`]
+// The log keeps codes, not words, so it reads in either language.
+const MARK={relic:i=>tr`Found the ${SITES[i].relic}`,find:n=>tr`Found something worth ${n} coins`,gas:i=>tr`Switched to ${MIX[i][0]}`,smb:()=>tr`Shot the DSMB`}
 const round=(v,k=10)=>Math.round(v*k)/k
 // Four times a second: the extremes, what happened, and every 5 seconds of dive time a point on the profile.
 function record(){
   if(!cur)return
   if(!S.stop)cur.ndl=Math.min(cur.ndl,S.ndl);cur.stop=Math.max(cur.stop,S.stop);cur.cns=Math.max(cur.cns,S.cns);cur.bub=Math.max(cur.bub,S.bubble);cur.chill=Math.max(cur.chill||0,S.chill);cur.cold=Math.min(cur.cold,S.water)
-  const mark=t=>cur.marks.push([round(S.time,100),round(S.depth),t]),t=tank(S.gas)
-  if(S.carry>cur.carry)mark(S.carry_relic&&!cur.relic?`Found the ${SITES[S.loc].relic}`:`Found something worth ${S.carry-cur.carry} coins`)
-  if(S.gas!==cur.gas)mark(`Switched to ${MIX[mixOf(t)][0]}`);if(S.smb===2&&!cur.smb)mark('Shot the DSMB')
+  const mark=(k,v)=>cur.marks.push([round(S.time,100),round(S.depth),k,v]),t=tank(S.gas)
+  if(S.carry>cur.carry)S.carry_relic&&!cur.relic?mark('relic',S.loc):mark('find',S.carry-cur.carry)
+  if(S.gas!==cur.gas)mark('gas',mixOf(t));if(S.smb===2&&!cur.smb)mark('smb')
   cur.carry=S.carry;cur.relic=S.carry_relic;cur.gas=S.gas;cur.smb=S.smb===2
   if(!track.length||S.time-track.at(-1)[0]>=1/12){track.push([round(S.time,100),round(S.depth),Math.round(t.bar),S.stop]);write(DIVE,{cur,track})}
 }
@@ -960,7 +966,7 @@ function entry(){
   const avg=area/Math.max(.1,S.time),cyl=[0,1,2,3].map(i=>({...tank(i),from:cur.bars[i]})).filter((c,i)=>c.own&&(!i||c.from-c.bar>1)),k=Math.ceil(p.length/240)
   return{night:cur.night,at:cur.at,loc:cur.loc,lesson:cur.lesson,dead:S.dead,time:round(S.time),max:round(S.max_depth),avg:round(avg),up:Math.round(up),ndl:cur.ndl,stop:cur.stop,cns:Math.round(cur.cns*100),bub:Math.round(cur.bub*100),
     cold:Math.round(cur.cold),suit:S.suit,lead:S.lead_kg,buddy:S.buddy,safety:S.max_depth>10?S.safety<=0?2:1:0,coins:S.carry,fee:W.reef_fee(ptr),smb:S.smb===2,chill:Math.round(cur.chill*100),kept:POINTS.map((_,i)=>W.kept(ptr,i)),pay:S.dead?0:W.wage(ptr),under:round(S.under,100),
-    cyl:cyl.map(c=>[MIX[mixOf(c)][0],c.vol,Math.round(c.from),Math.round(c.bar)]),sac:Math.round(cyl.reduce((n,c)=>n+(c.from-c.bar)*c.vol,0)/Math.max(.1,S.time)/(1.013+avg*.1005)),
+    cyl:cyl.map(c=>[mixOf(c),c.vol,Math.round(c.from),Math.round(c.bar)]),sac:Math.round(cyl.reduce((n,c)=>n+(c.from-c.bar)*c.vol,0)/Math.max(.1,S.time)/(1.013+avg*.1005)),
     marks:cur.marks,p:p.filter((_,i)=>i%k===0||i===p.length-1)}
 }
 function keep(e){
@@ -968,13 +974,13 @@ function keep(e){
   // ponytail: the last 300 dives; the oldest go first when the browser runs out of room.
   logs.push({n:(logs.at(-1)?.n||0)+1,...e});logs=logs.slice(-300);while(!write(BOOK,logs)&&logs.length>1)logs.shift();drawLog()
 }
-const when=c=>{const m=Math.round(c);return`Day ${Math.floor(m/1440)+1}, ${String(Math.floor(m/60%24)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`}
+const when=c=>{const m=Math.round(c);return tr`Day ${Math.floor(m/1440)+1}, ${String(Math.floor(m/60%24)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`}
 let all=false
 function drawLog(){
-  $('l-title').textContent=name?`Logbook of ${name}`:'Logbook'
-  const T=logs.reduce((n,e)=>n+e.time,0);$('l-sum').textContent=logs.length?`${logs.length} ${logs.length===1?'dive':'dives'}, ${T<60?Math.round(T)+(Math.round(T)===1?' minute':' minutes'):round(T/60)+' hours'} under water, ${Math.max(...logs.map(e=>e.max))} m at the deepest. Open a dive for its profile and details.`:'Every dive is written down here, with its profile, gas and stops.'
-  $('l-all').hidden=all||logs.length<=10;$('l-all').textContent=`Show all ${logs.length} dives`
-  $('l-list').innerHTML=logs.slice(all?0:-10).reverse().map(e=>`<details data-n="${e.n}"><summary><b class="num">${e.n}</b><span>${e.lesson?`Lesson ${e.lesson}: ${COURSE[e.lesson].t}`:SITES[e.loc].n}${e.night&&!e.lesson?', night dive':''}${e.dead?`<small class="bad">${OUTCOME[e.dead]}</small>`:''}</span><span class="num">${e.max} m</span><span class="num">${Math.ceil(e.time)} min</span><span class="num day">${when(e.at)}</span></summary><div></div></details>`).join('')
+  $('l-title').textContent=name?tr`Logbook of ${name}`:tr`Logbook`
+  const T=logs.reduce((n,e)=>n+e.time,0);$('l-sum').textContent=logs.length?tr`${logs.length===1?tr`1 dive`:tr`${logs.length} dives`}, ${T<60?tr`${Math.round(T)} minutes`:tr`${round(T/60)} hours`} under water, ${Math.max(...logs.map(e=>e.max))} m at the deepest. Open a dive for its profile and details.`:tr`Every dive is written down here, with its profile, gas and stops.`
+  $('l-all').hidden=all||logs.length<=10;$('l-all').textContent=tr`Show all ${logs.length} dives`
+  $('l-list').innerHTML=logs.slice(all?0:-10).reverse().map(e=>`<details data-n="${e.n}"><summary><b class="num">${e.n}</b><span>${e.lesson?tr`Lesson ${e.lesson}: ${COURSE[e.lesson].t}`:SITES[e.loc].n}${e.night&&!e.lesson?tr`, night dive`:''}${e.dead?`<small class="bad">${OUTCOME[e.dead]}</small>`:''}</span><span class="num">${e.max} m</span><span class="num">${Math.ceil(e.time)} min</span><span class="num day">${when(e.at)}</span></summary><div></div></details>`).join('')
 }
 $('l-all').onclick=()=>{all=true;drawLog()}
 $('l-list').addEventListener('toggle',guard(e=>{const d=e.target,box=d.lastElementChild,x=d.open&&!box.innerHTML&&logs.find(l=>l.n===+d.dataset.n);if(x)box.innerHTML=page(x)}),true)
@@ -982,18 +988,18 @@ const PX=34,PW=358
 function page(e){
   const D=Math.max(5,e.max*1.08),x=t=>PX+t/e.time*PW,y=d=>14+d/D*130,b=v=>226-v/200*46,every=(m,n)=>[1,2,5,10,20,30,60].find(s=>m/s<=n)||120,ts=every(e.time,6),ds=every(D,4),path=(k,f)=>e.p.map(q=>x(q[0]).toFixed(1)+' '+f(q[k]).toFixed(1)).join('L'),ticks=(m,s)=>Array.from({length:Math.floor(m/s)+1},(_,i)=>i*s)
   const row=(h,v)=>v===''?'':`<div><dt>${h}</dt><dd>${v}</dd></div>`
-  return`<div class="plot"><p class="num at">Move along the profile to read it</p><svg viewBox="0 0 400 246" data-n="${e.n}" role="img" aria-label="Depth and cylinder pressure over ${Math.ceil(e.time)} minutes, ${e.max} m at the deepest">
+  return`<div class="plot"><p class="num at">${tr`Move along the profile to read it`}</p><svg viewBox="0 0 400 246" data-n="${e.n}" role="img" aria-label="${tr`Depth and cylinder pressure over ${Math.ceil(e.time)} minutes, ${e.max} m at the deepest`}">
     ${ticks(D,ds).map(d=>`<path d="M${PX} ${y(d)}h${PW}" class="grid"/><text x="${PX-5}" y="${y(d)+4}" text-anchor="end">${d}</text>`).join('')}<text x="0" y="8">m</text>
     ${e.stop?`<path d="M${PX} ${y(0)}L${path(3,y)}L${x(e.time)} ${y(0)}Z" class="ceil"/>`:''}
     <path d="M${PX} ${y(0)}L${path(1,y)}L${x(e.time)} ${y(0)}Z" class="area"/><path d="M${path(1,y)}" class="ln"/>
-    ${e.marks.map(([t,d,s])=>`<circle cx="${x(t)}" cy="${y(d)}" r="4.5" class="mk"><title>${s}</title></circle>`).join('')}
-    ${[0,100,200].map(v=>`<path d="M${PX} ${b(v)}h${PW}" class="grid"/><text x="${PX-5}" y="${b(v)+4}" text-anchor="end">${v}</text>`).join('')}<text x="0" y="170">bar, cylinder in use</text><path d="M${path(2,b)}" class="ln"/>
-    ${ticks(e.time,ts).map(t=>`<text x="${x(t)}" y="242" text-anchor="middle">${t}${t?'':' min'}</text>`).join('')}<path class="cross" d=""/></svg>${e.stop?'<p><small>The red area is where the computer asked for decompression stops first.</small></p>':''}${e.marks.length?`<div class="marks"><h3>On the way</h3><ul>${e.marks.map(m=>`<li><span class="num">${mins(m[0])}, ${m[1]} m</span> ${m[2]}</li>`).join('')}</ul></div>`:''}</div>
-  <dl>${row('Where',`${SITES[e.loc].n}. ${SITES[e.loc].s}`)}${row('In the water',when(e.at))}${row('Dive time',mins(e.time))}${row('Under water',e.under===undefined?'':mins(e.under))}${row('Deepest',e.max+' m')}${row('Average depth',e.avg+' m')}${row('Fastest ascent',`${e.up} m/min${e.up>10?', too fast':''}`)}${row('Safety stop',['Not needed','Not finished','Done'][e.safety])}${row('Decompression',e.stop?`Stops from ${e.stop} m`:'No stops')}${row('Least no-stop time',e.stop?'Used up':e.ndl>=99?'99+ min':e.ndl+' min')}${row('Gas',e.cyl.map(c=>`${c[0]}, ${c[1]} L: ${c[2]} to ${c[3]} bar`).join('<br>'))}${row('Gas use at the surface',e.sac+' L/min')}${row('Oxygen clock (CNS)',e.cns+'%')}${row('Bubble stress',e.bub+'%')}${row('Coldest water',e.cold+'°')}${row('Body heat',e.chill===undefined?'':`${100-e.chill}% at the lowest${e.chill>35?', shivering':''}`)}${row('Suit and lead',`${SUIT[e.suit][0]}, ${e.lead} kg`)}${row('Buddy',e.lesson?'Instructor':e.buddy?'Yes':'Alone')}${row('DSMB',e.smb?'Used':'')}${row('Briefing',!e.kept||e.lesson||e.dead?'':e.kept.every(Boolean)?'Kept to all of it':'Missed: '+POINTS.filter((_,i)=>!e.kept[i]).map(p=>p[0].toLowerCase()).join(', '))}${row('Pay',e.pay?e.pay+' coins':'')}${row('Finds',e.dead?'':e.coins+' coins'+(e.fee?`, ${e.fee} paid for the reef`:''))}${row('Ended by',e.dead?OUTCOME[e.dead]:'')}</dl>`
+    ${e.marks.map(([t,d,k,v])=>`<circle cx="${x(t)}" cy="${y(d)}" r="4.5" class="mk"><title>${MARK[k](v)}</title></circle>`).join('')}
+    ${[0,100,200].map(v=>`<path d="M${PX} ${b(v)}h${PW}" class="grid"/><text x="${PX-5}" y="${b(v)+4}" text-anchor="end">${v}</text>`).join('')}<text x="0" y="170">${tr`bar, cylinder in use`}</text><path d="M${path(2,b)}" class="ln"/>
+    ${ticks(e.time,ts).map(t=>`<text x="${x(t)}" y="242" text-anchor="middle">${t}${t?'':tr` min`}</text>`).join('')}<path class="cross" d=""/></svg>${e.stop?`<p><small>${tr`The red area is where the computer asked for decompression stops first.`}</small></p>`:''}${e.marks.length?`<div class="marks"><h3>${tr`On the way`}</h3><ul>${e.marks.map(m=>`<li><span class="num">${mins(m[0])}, ${m[1]} m</span> ${MARK[m[2]](m[3])}</li>`).join('')}</ul></div>`:''}</div>
+  <dl>${row(tr`Where`,`${SITES[e.loc].n}. ${SITES[e.loc].s}`)}${row(tr`In the water`,when(e.at))}${row(tr`Dive time`,mins(e.time))}${row(tr`Under water`,e.under===undefined?'':mins(e.under))}${row(tr`Deepest`,e.max+' m')}${row(tr`Average depth`,e.avg+' m')}${row(tr`Fastest ascent`,tr`${e.up} m/min${e.up>10?tr`, too fast`:''}`)}${row(tr`Safety stop`,[tr`Not needed`,tr`Not finished`,tr`Done`][e.safety])}${row(tr`Decompression`,e.stop?tr`Stops from ${e.stop} m`:tr`No stops`)}${row(tr`Least no-stop time`,e.stop?tr`Used up`:e.ndl>=99?'99+ min':e.ndl+' min')}${row(tr`Gas`,e.cyl.map(c=>tr`${MIX[c[0]][0]}, ${c[1]} L: ${c[2]} to ${c[3]} bar`).join('<br>'))}${row(tr`Gas use at the surface`,e.sac+' L/min')}${row(tr`Oxygen clock (CNS)`,e.cns+'%')}${row(tr`Bubble stress`,e.bub+'%')}${row(tr`Coldest water`,e.cold+'°')}${row(tr`Body heat`,e.chill===undefined?'':tr`${100-e.chill}% at the lowest${e.chill>35?tr`, shivering`:''}`)}${row(tr`Suit and lead`,tr`${SUIT[e.suit][0]}, ${e.lead} kg`)}${row(tr`Buddy`,e.lesson?tr`Instructor`:e.buddy?tr`Yes`:tr`Alone`)}${row('DSMB',e.smb?tr`Used`:'')}${row(tr`Briefing`,!e.kept||e.lesson||e.dead?'':e.kept.every(Boolean)?tr`Kept to all of it`:tr`Missed:`+' '+POINTS.filter((_,i)=>!e.kept[i]).map(p=>p[0].toLowerCase()).join(', '))}${row(tr`Pay`,e.pay?tr`${e.pay} coins`:'')}${row(tr`Finds`,e.dead?'':tr`${e.coins} coins`+(e.fee?tr`, ${e.fee} paid for the reef`:''))}${row(tr`Ended by`,e.dead?OUTCOME[e.dead]:'')}</dl>`
 }
 $('l-list').addEventListener('pointermove',e=>{const v=e.target.closest('svg[data-n]');if(!v)return
   const l=logs.find(l=>l.n===+v.dataset.n),r=v.getBoundingClientRect(),t=((e.clientX-r.left)/r.width*400-PX)/PW*l.time,q=l.p.reduce((a,c)=>Math.abs(c[0]-t)<Math.abs(a[0]-t)?c:a)
-  v.querySelector('.cross').setAttribute('d',`M${PX+q[0]/l.time*PW} 14V226`);v.previousElementSibling.textContent=`${mins(q[0])}  ·  ${q[1]} m  ·  ${q[2]} bar${q[3]?`  ·  stop at ${q[3]} m`:''}`})
+  v.querySelector('.cross').setAttribute('d',`M${PX+q[0]/l.time*PW} 14V226`);v.previousElementSibling.textContent=tr`${mins(q[0])}  ·  ${q[1]} m  ·  ${q[2]} bar${q[3]?tr`  ·  stop at ${q[3]} m`:''}`})
 function sign(n,now){
   const t=now/1000,wave=k=>Math.sin(t*k),ease=k=>(1-Math.cos(t*k))/2,L=[-.56,.42],R=[.56,.42]
   g.fillStyle=grad(0,-1.2,0,1.2,'#3cb9b6','#0e6f80');g.fillRect(-1.3,-1.3,2.6,2.6)
@@ -1142,7 +1148,7 @@ function draw(now,dt){
     if(drunk>.3){g.globalAlpha=Math.min(.35,drunk*.25);g.setTransform(1,0,0,1,0,0);g.drawImage(cv,Math.sin(now/700)*18*drunk*r,Math.cos(now/900)*9*drunk*r);g.globalAlpha=1}
     if(S.dead)return;g.setTransform(r,0,0,r,0,0);if(S.buddy)bubble(now);else $('sig').hidden=true;if($('hud').hidden===false)hud(rate,now)}
 }
-const H=window.claude?.hot;H?.snapshot?.(()=>({a:A&&!S.dead?[...A]:null}));H?.ready?H.ready(start):start(H?.data)
+start()
 }</script>
 </body>
 </html>

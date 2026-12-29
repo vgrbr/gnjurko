@@ -1,5 +1,5 @@
 // Everything the page calls. Exports are also listed in package.blood.
-namespace scuba
+namespace gnjurko
 
 @export("init")
 pub fn init(mut s: Sim) {

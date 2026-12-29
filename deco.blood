@@ -1,5 +1,5 @@
 // Decompression: tissues, ceilings, no-stop times and gas planning.
-namespace scuba
+namespace gnjurko
 
 struct Tissues { n2: [f64; 16], he: [f64; 16] }
 

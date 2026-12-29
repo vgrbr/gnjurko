@@ -1,5 +1,5 @@
 // The open water course: lesson steps and what counts as done.
-namespace scuba
+namespace gnjurko
 
 /// Lift at the surface with an empty BCD, kg. A little above zero: the water reaches the eyes.
 fn trim(s: Sim) -> f64 {

@@ -1,5 +1,5 @@
 // The dive: certification limits, the buddy's signs, seabed and finds, briefing pay, and one step of time.
-namespace scuba
+namespace gnjurko
 
 fn has(s: Sim, row: f64) -> bool { bit(s.cert, row) }
 

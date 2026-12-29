@@ -1,4 +1,4 @@
-namespace scuba
+namespace gnjurko
 
 /// Works the BCD like a careful diver and fins gently towards `depth` until `minutes` have passed.
 fn hold(mut s: Sim, depth: f64, minutes: f64) {

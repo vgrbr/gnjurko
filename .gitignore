@@ -1,4 +1,4 @@
-dist/scuba.wasm
+dist/
 .blood/
 .b2-*
 .wrangler/

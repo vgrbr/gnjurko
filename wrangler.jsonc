@@ -1,7 +1,10 @@
 {
   "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
-  "name": "bottom-time",
+  "name": "gnjurko",
   "compatibility_date": "2026-12-01",
-  // Static files only, no Worker script. dist/index.html is committed because Cloudflare's builders don't have Blood.
+  "routes": [{ "pattern": "gnjurko.ict.ba", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  // Static files only, no Worker script.
   "assets": { "directory": "./dist" }
 }

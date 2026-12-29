@@ -1,5 +1,5 @@
 Package {
-    name: "scuba"
+    name: "gnjurko"
     version: "0.1.0"
     ffi: Ffi {
         symbols: [

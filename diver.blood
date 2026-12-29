@@ -1,5 +1,5 @@
 // The diver's body and kit: breathing, oxygen, narcosis, buoyancy, cold and the BCD.
-namespace scuba
+namespace gnjurko
 
 fn kill(mut s: Sim, cause: f64) {
     if s.dead == 0.0 { s.dead = cause }
