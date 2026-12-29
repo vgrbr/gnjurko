@@ -1,0 +1,113 @@
+// Decompression: tissues, ceilings, no-stop times and gas planning.
+namespace scuba
+
+struct Tissues { n2: [f64; 16], he: [f64; 16] }
+
+fn ambient(depth: f64) -> f64 { SURFACE + depth * 0.1005 }
+
+// ── Tissues ──────────────────────────────────────────────────────────────────
+
+/// Haldane loading of all 16 compartments for `dt` minutes at constant pressure.
+fn load(mut t: Tissues, dt: f64, pamb: f64, o2: f64, he: f64) {
+    let dry = pamb - VAPOUR
+    for i in 0..16 {
+        t.n2[i] = t.n2[i] + (dry * (1.0 - o2 - he) - t.n2[i]) * (1.0 - std.f64.exp(0.0 - LN2 * dt / N2_T[i]))
+        t.he[i] = t.he[i] + (dry * he - t.he[i]) * (1.0 - std.f64.exp(0.0 - LN2 * dt / HE_T[i]))
+    }
+}
+
+/// `a` and `b` of compartment `i`, weighted by the gas it holds.
+fn coeff(t: Tissues, i: u64) -> (f64, f64) {
+    let p = t.n2[i] + t.he[i]
+    ((N2_A[i] * t.n2[i] + HE_A[i] * t.he[i]) / p, (N2_B[i] * t.n2[i] + HE_B[i] * t.he[i]) / p)
+}
+
+/// Worst supersaturation against the raw M-value (1.0 is the limit), and its compartment.
+fn supersaturation(t: Tissues, pamb: f64) -> (f64, f64) {
+    let worst: f64 = 0.0
+    let lead: f64 = 0.0
+    for i in 0..16 {
+        let (a, b) = coeff(t, i)
+        let g = (t.n2[i] + t.he[i] - pamb) / (pamb / b + a - pamb)
+        if g > worst {
+            worst = g
+            lead = i.to_f64()
+        }
+    }
+    (worst, lead)
+}
+
+/// Shallowest depth the tissues tolerate at gradient factor `gf`. Zero or less: free to surface.
+fn ceiling(t: Tissues, gf: f64) -> f64 {
+    let p: f64 = 0.0
+    for i in 0..16 {
+        let (a, b) = coeff(t, i)
+        p = std.f64.max(p, (t.n2[i] + t.he[i] - a * gf) / (gf / b + 1.0 - gf))
+    }
+    (p - SURFACE) / 0.1005
+}
+
+/// Minutes left at `depth` before a direct ascent is off the table, up to 99.
+fn no_stop(t0: Tissues, depth: f64, o2: f64, he: f64, gf: f64) -> f64 {
+    let t = t0.clone()
+    let m: f64 = 0.0
+    while m < 99.0 && ceiling(t, gf) <= 0.0 {
+        load(mut t, 1.0, ambient(depth), o2, he)
+        m += 1.0
+    }
+    if ceiling(t, gf) <= 0.0 { 99.0 } else { std.f64.max(m - 1.0, 0.0) }
+}
+
+/// The carried cylinder with the most oxygen that is safe to breathe at `depth`.
+fn best_gas(s: Sim, depth: f64) -> u64 {
+    let best = s.gas.to_u64()
+    let top: f64 = 0.0
+    for i in 0..4 {
+        let t = s.tanks[i]
+        let pp = t.o2 * ambient(depth)
+        if t.own > 0.0 && t.bar > 5.0 && pp <= 1.62 && pp >= 0.18 && t.o2 > top {
+            top = t.o2
+            best = i
+        }
+    }
+    best
+}
+
+/// What the dive computer shows: no-stop time, or the next stop and total time to surface.
+fn compute_plan(mut s: Sim) {
+    let t = Tissues { n2: s.n2, he: s.he }
+    let g = s.tanks[s.gas.to_u64()]
+    s.ndl = no_stop(t, s.depth, g.o2, g.he, GF)
+    s.stop = 0.0
+    s.stop_min = 0.0
+    let best = best_gas(s, s.depth)
+    s.hint = if s.tanks[best].o2 > g.o2 + 0.05 && s.ndl < 99.0 { best.to_f64() } else { -1.0 }
+    let d = std.f64.ceil(s.depth / 3.0) * 3.0
+    let total: f64 = 0.0
+    while d > 0.0 {
+        let m = s.tanks[best_gas(s, d)]
+        while ceiling(t, GF) > d - 3.0 && total < 999.0 {
+            load(mut t, 1.0, ambient(d), m.o2, m.he)
+            total += 1.0
+            if s.stop == 0.0 || s.stop == d {
+                s.stop = d
+                s.stop_min += 1.0
+            }
+        }
+        load(mut t, 1.0 / 3.0, ambient(d - 1.5), m.o2, m.he)
+        total += 1.0 / 3.0
+        d -= 3.0
+    }
+    s.tts = std.f64.ceil(total)
+}
+
+// ── Physiology ───────────────────────────────────────────────────────────────
+
+/// Minutes to a full oxygen clock at `pp` bar: the NOAA single-exposure limits, then a cliff.
+fn cns_limit(pp: f64) -> f64 {
+    if pp <= 0.5 { return 1.0e9 }
+    if pp <= 1.0 { return 720.0 - (pp - 0.6) * 1050.0 }
+    if pp <= 1.5 { return 300.0 - (pp - 1.0) * 360.0 }
+    if pp <= 1.6 { return 120.0 - (pp - 1.5) * 750.0 }
+    std.f64.max(45.0 * std.f64.exp((1.6 - pp) * 10.0), 0.15)
+}

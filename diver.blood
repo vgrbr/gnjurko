@@ -1,0 +1,162 @@
+// The diver's body and kit: breathing, oxygen, narcosis, buoyancy, cold and the BCD.
+namespace scuba
+
+fn kill(mut s: Sim, cause: f64) {
+    if s.dead == 0.0 { s.dead = cause }
+}
+
+/// `dt` minutes of life at `pamb` on the given gas, ascending at `rate` metres a minute.
+fn live(mut s: Sim, dt: f64, pamb: f64, o2: f64, he: f64, rate: f64) {
+    let t = Tissues { n2: s.n2, he: s.he }
+    load(mut t, dt, pamb, o2, he)
+    s.n2 = t.n2
+    s.he = t.he
+    let (gf, lead) = supersaturation(t, pamb)
+    s.gf = gf
+    s.lead = lead
+
+    // ponytail: real DCS is a probability. This is a repeatable dose instead: past the raw M-value
+    // or past 10 m/min it builds, otherwise it halves every 30 minutes. Tune the 4.0.
+    let over = std.f64.max(gf - 1.0, 0.0) * 4.0
+    let fast = std.f64.max(rate - 10.0, 0.0) / 10.0
+    if over > 0.0 || fast > 0.0 {
+        s.bubble += (over + fast * fast) * dt
+    } else {
+        s.bubble = s.bubble * std.f64.exp(0.0 - LN2 * dt / 30.0)
+    }
+    if s.bubble >= 1.0 { kill(mut s, if over > 0.0 { 1.0 } else { 2.0 }) }
+
+    s.ppo2 = pamb * o2
+    if s.ppo2 > 0.5 {
+        s.cns += dt / cns_limit(s.ppo2)
+    } else {
+        s.cns = s.cns * std.f64.exp(0.0 - LN2 * dt / 90.0)
+    }
+    if s.cns >= 1.0 { kill(mut s, 3.0) }
+
+    if s.ppo2 < 0.16 {
+        s.hypoxia += dt * (0.16 - s.ppo2) * 60.0
+    } else {
+        s.hypoxia = std.f64.max(s.hypoxia - dt * 2.0, 0.0)
+    }
+    if s.hypoxia >= 1.0 { kill(mut s, 4.0) }
+
+    // Oxygen counts as narcotic, helium does not: air starts to bite at 30 m.
+    s.narc = std.f64.clamp((pamb * (1.0 - he) - 4.05) / 3.0, 0.0, 2.0)
+    if s.narc > 1.0 {
+        s.blackout += (s.narc - 1.0) * 0.5 * dt
+    } else {
+        s.blackout = std.f64.max(s.blackout - dt, 0.0)
+    }
+    if s.blackout >= 1.0 { kill(mut s, 6.0) }
+}
+
+// ── Buoyancy and cold ────────────────────────────────────────────────────────
+
+/// Body fat as a fraction, from BMI and age (Deurenberg 1991, 1 for male, 0 for female).
+fn fat(s: Sim) -> f64 {
+    let m = s.height / 100.0
+    std.f64.clamp((1.2 * s.weight / (m * m) + 0.23 * s.age - 5.4 - 10.8 * s.male) / 100.0, 0.05, 0.6)
+}
+
+/// Skin area in m2 (Mosteller).
+fn skin(s: Sim) -> f64 { std.f64.sqrt(s.height * s.weight / 3600.0) }
+
+/// Lift of the bare diver in sea water with relaxed lungs (ECSC 1993), kg. Fat floats, muscle sinks.
+fn body_lift(s: Sim) -> f64 {
+    let f = fat(s)
+    let h = s.height / 100.0
+    let lungs = std.f64.max(2.24 * h + 0.001 * s.age - 1.0 + s.male * (0.1 * h + 0.009 * s.age - 0.09), 1.0)
+    1.025 * (s.weight * (f / 0.9 + (1.0 - f) / 1.1) + lungs) - s.weight
+}
+
+/// Wetsuit foam is squeezed flat by depth. A drysuit is topped up and keeps its lift.
+fn suit_lift(s: Sim) -> f64 {
+    let full = SUITS[s.suit.to_u64()][0] * skin(s)
+    if s.suit == 3.0 { full } else { full * (0.15 + 0.85 * SURFACE / ambient(s.depth)) }
+}
+
+fn bit(set: f64, i: f64) -> bool { std.f64.floor(set / std.f64.exp2(i)).to_u64() % 2 == 1 }
+
+/// Lift of the cylinders, kg: the gas inside has weight, so they get lighter as you breathe.
+fn tank_lift(s: Sim) -> f64 {
+    let sum: f64 = 0.0
+    for i in 0..4 {
+        let t = s.tanks[i]
+        if t.own > 0.0 {
+            let shell = SHELL[if i > 0 { 2 } else if t.vol > 12.0 { 1 } else { 0 }][if bit(s.alu, i.to_f64()) { 1 } else { 0 }]
+            sum += shell - t.vol * t.bar * (1.0 - t.he * 0.86) * 0.0012
+        }
+    }
+    sum
+}
+
+fn bcd_volume(s: Sim) -> f64 { s.bcd / ambient(s.depth) }
+
+/// Net lift in kg: above zero the diver floats up, below it sinks.
+fn lift(s: Sim) -> f64 {
+    body_lift(s) + suit_lift(s) + tank_lift(s) + bcd_volume(s) * 1.025 - s.lead_kg
+}
+
+/// Warm on top, with a thermocline around 18 m.
+fn water_at(loc: u64, depth: f64) -> f64 {
+    let k = 1.0 / (1.0 + std.f64.exp((18.0 - depth) / 3.0))
+    std.f64.lerp(WATER[loc][0], WATER[loc][1], k)
+}
+
+/// Body heat lost per minute in `suit` at `depth`, as a share of what kills. Below zero the diver warms up.
+fn heat_loss(s: Sim, suit: u64, depth: f64) -> f64 {
+    // Squeezed foam insulates less, body fat insulates more.
+    let squeeze = if suit == 3 { 0.0 } else { 3.0 * (1.0 - SURFACE / ambient(depth)) }
+    // ponytail: linear in the shortfall; a heat balance would be truer. Tune the 360.
+    (SUITS[suit][1] + squeeze - (fat(s) - 0.25) * 8.0 - water_at(s.loc.to_u64(), depth)) / 360.0
+}
+
+fn cool(mut s: Sim, dt: f64) {
+    s.water = water_at(s.loc.to_u64(), s.depth)
+    s.chill = std.f64.max(s.chill + heat_loss(s, s.suit.to_u64(), s.depth) * dt, 0.0)
+    if s.chill >= 1.0 { kill(mut s, 8.0) }
+}
+
+/// One press on the BCD: adds gas from the cylinder in use, or lets some out.
+fn squirt(mut s: Sim, more: bool) {
+    // Narcotic or numb fingers press too short or too long.
+    let puff = PUFF * std.f64.clamp(1.0 + (s.narc * 1.5 + s.chill * 0.7) * std.f64.sin(s.time * 97.0), 0.0, 2.5)
+    let pamb = ambient(s.depth)
+    if !more {
+        s.bcd = std.f64.max(s.bcd - puff * pamb, 0.0)
+        return
+    }
+    let g = s.gas.to_u64()
+    let t = s.tanks[g]
+    let gas = std.f64.min(std.f64.min(puff * pamb, BCD * pamb - s.bcd), t.bar * t.vol)
+    s.bcd += gas
+    s.tanks[g].bar = t.bar - gas / t.vol
+}
+
+// ── The reef ─────────────────────────────────────────────────────────────────
+
+/// Fins or knees on the seabed. The shallows are bare sand, where divers walk in.
+fn on_bottom(s: Sim) -> bool {
+    let bed = seabed(s.loc.to_u64(), s.x)
+    s.loc != POOL && bed > 4.0 && bed - s.depth < 1.0
+}
+
+/// Lingering on the seabed breaks coral and stirs up sand; swimming clears the view faster.
+fn disturb(mut s: Sim) {
+    if on_bottom(s) {
+        s.touch = std.f64.min(s.touch + DT, GRACE)
+        if s.touch >= GRACE {
+            s.silt = std.f64.min(s.silt + DT * (1.5 + std.f64.abs(s.vx) * 0.1), 1.0)
+            s.coral += DT
+        }
+    } else {
+        s.touch = std.f64.max(s.touch - DT, 0.0)
+        s.silt = s.silt * std.f64.exp(0.0 - DT * (0.7 + std.f64.abs(s.vx) * 0.1))
+    }
+}
+
+/// What the broken coral costs, never more than the diver has.
+fn fee(s: Sim) -> f64 { std.f64.min(std.f64.ceil(s.coral * REEF), s.coins + s.carry) }
+
+// ── Training and the buddy ───────────────────────────────────────────────────

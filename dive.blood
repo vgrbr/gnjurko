@@ -1,0 +1,248 @@
+// The dive: certification limits, the buddy's signs, seabed and finds, briefing pay, and one step of time.
+namespace scuba
+
+fn has(s: Sim, row: f64) -> bool { bit(s.cert, row) }
+
+fn with_card(set: f64, row: f64) -> f64 { if bit(set, row) { set } else { set + std.f64.exp2(row) } }
+
+/// Children stay shallower, whatever they have learned.
+fn junior(age: f64) -> f64 { if age < 12.0 { 12.0 } else if age < 15.0 { 21.0 } else { 999.0 } }
+
+fn session_limit(s: Sim, n: f64) -> f64 { std.f64.min(SESSIONS[(n - 1.0).to_u64()][0], junior(s.age)) }
+
+fn limit(s: Sim) -> f64 {
+    if s.school > 0.0 { return session_limit(s, s.school) }
+    let top: f64 = 0.0
+    for i in 0..ROWS { if has(s, i.to_f64()) { top = std.f64.max(top, CERT[i][0]) } }
+    top = std.f64.min(top, junior(s.age))
+    if s.buddy == 0.0 { std.f64.min(top, SOLO) } else { top }
+}
+
+/// Minutes of decompression stops the diver is trained to do.
+fn stops_allowed(s: Sim) -> f64 {
+    if s.school > 0.0 { 0.0 } else if has(s, 12.0) { 999.0 } else if has(s, 11.0) { 25.0 } else if has(s, 9.0) { 15.0 } else { 0.0 }
+}
+
+/// True when the stops owed, or about to be owed, are more than the diver was trained for.
+fn overstayed(s: Sim) -> bool {
+    let most = stops_allowed(s)
+    if s.stop > 0.0 { s.tts - s.depth / 9.0 > most + 1.0 } else { most == 0.0 && s.ndl < 4.0 }
+}
+
+/// The hand sign the buddy shows now, worst trouble first. Needs a fresh `plan`.
+/// 0 none, 1 OK, 2 go up, 3 slow down, 4 level off, 5 share gas, 6 safety stop, 7 deco stop,
+/// 8 go down, 9 turn around, 10 something is wrong, 11 off the bottom.
+fn sign(s: Sim) -> u32 {
+    if s.buddy == 0.0 || s.mode == 0.0 || s.dead > 0.0 { return 0 }
+    let bar = s.tanks[s.gas.to_u64()].bar
+    let room = limit(s) - s.depth
+    if s.depth >= 0.3 && s.ppo2 < 0.18 { return 10 }
+    if room < 0.7 { return 2 }
+    if s.vy > 2.0 && room < 1.0 + s.vy * 0.2 { return 4 }
+    if s.vy < -10.0 && s.depth > 0.3 { return 3 }
+    if bar <= 0.0 && s.depth >= 0.3 { return 5 }
+    let step = s.school * 10.0 + s.task
+    if step == 43.0 || step == 44.0 { return 5 }
+    if step == 32.0 { return 1 }
+    if s.ppo2 > 1.62 { return 2 }
+    if s.stop > 0.0 && s.depth < s.stop - 0.6 { return 8 }
+    if s.stop > 0.0 && s.depth <= s.stop + 1.0 { return 7 }
+    if s.vy > 22.0 { return 4 }
+    if s.depth > 6.5 {
+        if overstayed(s) || bar < 50.0 || s.ppo2 > 1.42 || s.narc > 0.35 || s.cns > 0.8 || s.chill > 0.5 { return 2 }
+    }
+    if s.max_depth > 10.0 && s.safety > 0.0 && s.depth > 1.0 && s.depth < 9.0 { return 6 }
+    if bar < 50.0 && s.depth > 1.0 { return 2 }
+    if s.touch > 0.1 && on_bottom(s) { return 11 }
+    if s.work > 0.6 { return 3 }
+    let homeward = (s.x - BOAT) * s.vx < -40.0
+    if s.loc != POOL && !homeward && ((bar < 100.0 && std.f64.abs(s.x - BOAT) > 20.0) || s.x > 215.0 || s.x < -15.0) { return 9 }
+    if s.time < 0.5 && s.school == 0.0 { 1 } else { 0 }
+}
+
+// ── The world ────────────────────────────────────────────────────────────────
+
+fn seabed(loc: u64, x: f64) -> f64 {
+    if loc == 4 { return std.f64.clamp(1.4 + x * 0.09, 1.4, 4.5) }
+    let u = std.f64.clamp(x, 0.0, WIDTH - 0.01) / 25.0
+    let i = u.to_u64()
+    let lumps = std.f64.sin(x * 0.31) * 0.5 + std.f64.sin(x * 0.13 + 2.0) * 0.6
+    // Past the site the bottom falls away into open sea, so there is no edge to bump into.
+    let drop = std.f64.clamp((x - WIDTH - 5.0) * 1.5, 0.0, 250.0)
+    std.f64.max(std.f64.lerp(SEABED[loc][i], SEABED[loc][i + 1], u - i.to_f64()) + lumps + drop, 0.6)
+}
+
+fn random(seed: f64, i: f64) -> f64 {
+    let v = std.f64.sin(seed * 12.9898 + i * 78.233) * 43758.5453
+    v - std.f64.floor(v)
+}
+
+/// Item 0 is the site's relic, always at the deep end.
+fn place(seed: f64, i: u64) -> f64 {
+    if i == 0 { return 190.0 }
+    28.0 + (i.to_f64() - 1.0 + random(seed, i.to_f64())) * 14.0
+}
+
+fn worth(seed: f64, loc: u64, i: u64) -> f64 {
+    if i == 0 { return 250.0 }
+    std.f64.round(8.0 + seabed(loc, place(seed, i)) * (0.9 + random(seed, i.to_f64() + 50.0) * 0.6))
+}
+
+/// From seven in the evening to six in the morning.
+fn dark(s: Sim) -> bool {
+    let now = s.clock - std.f64.floor(s.clock / 1440.0) * 1440.0
+    now < 360.0 || now >= 1140.0
+}
+
+fn has_relic(s: Sim, loc: f64) -> bool { bit(s.relics, loc) }
+
+/// The current uncovers new finds.
+fn restock(mut s: Sim) {
+    s.seed += 1.0
+    s.items = [0.0; 12]
+    if has_relic(s, s.loc) { s.items[0] = 1.0 }
+}
+
+/// Between dives the current moves the finds that are left and brings back a few that were taken,
+/// always where this diver may go, so an emptied site never leaves anyone stuck.
+fn wash_up(mut s: Sim) {
+    s.seed += 1.0
+    let first = (random(s.seed, 99.0) * 11.0).to_u64()
+    let left = WASHED
+    for k in 0..11 {
+        let i = 1 + (first + k) % 11
+        if left > 0 && s.items[i] == 1.0 && seabed(s.loc.to_u64(), place(s.seed, i)) <= limit(s) {
+            s.items[i] = 0.0
+            left -= 1
+        }
+    }
+}
+
+/// Keeps count of what the debriefing looks at.
+fn review(mut s: Sim, rate: f64) {
+    if s.depth >= 0.3 { s.under += DT }
+    // A wobble is no fast ascent: it takes 6 seconds on end.
+    s.rush = if rate > 10.5 && s.depth >= 0.3 { s.rush + DT } else { 0.0 }
+    if !bit(s.broke, 2.0) && s.rush > 0.1 { s.broke += 4.0 }
+    if !bit(s.broke, 0.0) && s.ppo2 > (if s.gas == 0.0 { 1.42 } else { 1.62 }) { s.broke += 1.0 }
+    if !bit(s.broke, 1.0) && s.stop > 0.0 && (stops_allowed(s) == 0.0 || overstayed(s) || s.depth < s.stop - 0.6) { s.broke += 2.0 }
+}
+
+/// Points of the briefing: 0 a real dive, 1 oxygen, 2 stops, 3 gas left, 4 speed of the ascent, 5 safety stop.
+fn met(s: Sim, i: u32) -> bool {
+    match i {
+        0 => s.max_depth > 5.0 && s.under >= 10.0,
+        1 => !bit(s.broke, 0.0),
+        2 => !bit(s.broke, 1.0),
+        3 => s.tanks[0].bar >= 50.0,
+        4 => !bit(s.broke, 2.0),
+        _ => s.max_depth <= 10.0 || s.safety <= 0.0,
+    }
+}
+
+fn earned(s: Sim) -> f64 {
+    if !met(s, 0) { return 0.0 }
+    let all = met(s, 1) && met(s, 2) && met(s, 3) && met(s, 4) && met(s, 5)
+    if all && s.school == 0.0 { PAY + BONUS } else { PAY }
+}
+
+fn tick(mut s: Sim, to_x: f64, to_y: f64, sprint: bool) {
+    // Narcosis: the body obeys late and wanders off.
+    let obey = if s.narc > 0.0 { 1.0 - std.f64.exp(0.0 - DT * 60.0 / (s.narc * 6.0)) } else { 1.0 }
+    s.hand_x += (to_x - s.hand_x) * obey
+    s.hand_y += (to_y - s.hand_y) * obey
+    let ix = s.hand_x + s.narc * 0.35 * std.f64.sin(s.time * 7.0)
+    let iy = s.hand_y
+    let swim = if s.scooter > 0.0 { 50.0 } else if s.fins > 0.0 { 32.0 } else { 22.0 }
+    let ease = 1.0 - std.f64.exp(0.0 - DT * 60.0 / 1.5)
+    s.vx += (ix * swim * (if sprint { 1.3 } else { 1.0 }) - s.vx) * ease
+    // Forces up and down, in kg: lift, fins and water drag on about 200 kg of moving mass.
+    // One kg out of balance ends up near 11 m/min. `vy` is positive down.
+    let push = iy * (if sprint { HARD } else { KICK }) + s.narc * 0.8 * std.f64.sin(s.time * 9.0) - lift(s)
+    // The buoy's line in the hand steadies a hover.
+    let hold = if s.smb == 2.0 { BREATH * 2.0 } else { BREATH }
+    let breath = if to_y == 0.0 && std.f64.abs(iy) < 0.05 { std.f64.clamp(0.0 - push - s.vy * 3.0, 0.0 - hold, hold) } else { 0.0 }
+    let v = s.vy / 60.0
+    s.vy += ((push + breath) * 9.81 - 307.0 * v * std.f64.abs(v)) / 200.0 * DT * 3600.0
+
+    let from = s.depth
+    s.x = std.f64.max(s.x + s.vx * DT, if s.loc == 0.0 { 8.0 } else if s.loc == POOL { 3.0 } else { -1.0e6 })
+    if s.loc == POOL { s.x = std.f64.min(s.x, 47.0) }
+    let floor = std.f64.max(seabed(s.loc.to_u64(), s.x) - 0.6, 0.0)
+    s.depth = std.f64.clamp(s.depth + s.vy * DT, 0.0, floor)
+    if s.depth == 0.0 || s.depth == floor { s.vy = 0.0 }
+    s.clock += DT
+    s.time += DT
+    s.max_depth = std.f64.max(s.max_depth, s.depth)
+
+    disturb(mut s)
+    let hard = sprint && std.f64.abs(ix) + std.f64.abs(iy) > 0.2
+    s.work = std.f64.clamp(s.work + (if hard { DT / TIRE } else { 0.0 - DT / RECOVER }), 0.0, 1.0)
+
+    let pamb = ambient(s.depth)
+    // The BCD's valve opens when expanding gas fills it.
+    s.bcd = std.f64.min(s.bcd, BCD * pamb)
+    cool(mut s, DT)
+    let rate = (from - s.depth) / DT
+    if s.depth < 0.3 {
+        // Head out of the water: free air. A buddy's gas, once used, stays used.
+        if s.buddy == 0.0 { s.breathless = 0.0 }
+        live(mut s, DT, pamb, 0.21, 0.0, rate)
+    } else {
+        let g = s.gas.to_u64()
+        let t = s.tanks[g]
+        // Too much lead means a fuller BCD, which drags. Cold and fighting your depth cost gas too.
+        // Hard kicking costs more every second, and the heavy breathing outlasts it.
+        let effort = 1.0 + std.f64.abs(ix) * (if s.scooter > 0.0 { 0.1 } else { 0.4 }) + (if hard { 0.5 } else { 0.0 }) + s.work * 3.5
+            + std.f64.abs(iy) * 0.2 + bcd_volume(s) * 0.04 + s.chill * 0.8
+        let used = 20.0 * skin(s) / 1.91 * effort * pamb * DT
+        // Going down, a drysuit needs gas to hold its shape.
+        let squeeze = if s.suit == 3.0 { suit_lift(s) * std.f64.max(s.depth - from, 0.0) * 0.1005 } else { 0.0 }
+        if t.bar > 0.0 {
+            s.tanks[g].bar = std.f64.max(t.bar - (used + squeeze) / t.vol, 0.0)
+            s.breathless = std.f64.max(s.breathless - DT * 4.0, 0.0)
+        } else {
+            s.breathless += DT
+            // A buddy shares gas: enough for a slow ascent and a safety stop, no more.
+            if s.breathless > (if s.buddy == 1.0 { 6.0 } else { 0.75 }) { kill(mut s, 5.0) }
+        }
+        live(mut s, DT, pamb, t.o2, t.he, rate)
+    }
+    if s.depth > limit(s) { kill(mut s, 9.0) }
+    // Only time spent there on the way up counts, and going back down starts it again.
+    if s.depth > 10.0 {
+        s.safety = 3.0
+    } else if s.max_depth > 10.0 && s.depth >= 3.0 && s.depth <= 6.5 {
+        s.safety = std.f64.max(s.safety - DT, 0.0)
+    }
+    review(mut s, rate)
+    s.ear = std.f64.min(s.ear, s.depth)
+    if s.school > 0.0 { teach(mut s) }
+
+    for i in 0..12 {
+        let px = place(s.seed, i)
+        // Nobody finds anything in a cloud of sand.
+        if s.loc != POOL && s.items[i] == 0.0 && s.silt < 0.5 && std.f64.abs(px - s.x) < 1.8 && seabed(s.loc.to_u64(), px) - s.depth < 2.2 {
+            s.items[i] = 1.0
+            let bonus = if dark(s) && i > 0 { NIGHT } else { 1.0 }
+            s.carry += std.f64.round(worth(s.seed, s.loc.to_u64(), i) * bonus)
+            if i == 0 { s.carry_relic = 1.0 }
+        }
+    }
+}
+
+// ── The open water course ────────────────────────────────────────────────────
+
+fn wait(mut s: Sim, minutes: f64, pamb: f64) {
+    let m: f64 = 0.0
+    while m < minutes && s.dead == 0.0 {
+        // The cabin-pressure oxygen level is fine for a resting passenger: breathe sea-level oxygen.
+        live(mut s, 1.0, pamb, 0.21 * SURFACE / pamb, 0.0, 0.0)
+        s.clock += 1.0
+        s.since += 1.0
+        s.chill = std.f64.max(s.chill - 1.0 / 60.0, 0.0)
+        m += 1.0
+    }
+}
+
+// ── Exports for the page ─────────────────────────────────────────────────────
