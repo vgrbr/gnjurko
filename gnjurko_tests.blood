@@ -293,16 +293,18 @@ test "courses, gases, boats and diving without a buddy all need the right certif
     assert enroll(mut s, 30.0, 170.0, 60.0, 0.5, 3) == 0
     assert enroll(mut s, 30.0, 170.0, 60.0, 0.0, 3) == 1
     s.coins = 5000.0
-    // Deep Diving needs 4 logged dives, while Advanced Adventurer opens right after Open Water.
+    // Deep Diving needs 4 logged dives, while Advanced Open Water Diver opens right after Open Water.
     assert limit(s) == 18.0 && course(mut s, 3) == 0 && course(mut s, 5) == 0 && course(mut s, 8) == 0 && fly(mut s, 2) == 0
     assert course(mut s, 4) == 1 && limit(s) == 30.0
     s.dives = 4.0
     assert course(mut s, 5) == 1 && limit(s) == 40.0 && fill(mut s, 0, 1) == 0 && course(mut s, 11) == 0
     assert course(mut s, 6) == 1 && fill(mut s, 0, 1) == 1 && fill(mut s, 0, 2) == 0
     assert course(mut s, 7) == 1 && fill(mut s, 0, 2) == 1 && course(mut s, 11) == 0
-    // Extended Range and Dive Guide need 10 logged dives; Independent Diving needs 15.
+    // Extended Range and Dive Guide need 10 logged dives; Dive Guide and Independent Diving also need Stress & Rescue.
     s.dives = 10.0
     assert course(mut s, 11) == 1 && fill(mut s, 0, 4) == 1
+    assert course(mut s, 10) == 0 && course(mut s, 8) == 0
+    assert course(mut s, 15) == 1
     // A Dive Guide still needs a buddy; an independent diver needs a second cylinder too, and stops at 30 m.
     assert course(mut s, 10) == 1
     set_buddy(mut s, 0)
@@ -735,4 +737,112 @@ test "a wobble upwards is forgiven, a fast ascent is not" {
     assert met(s, 4)
     for _ in 0..80 { review(mut s, 15.0) }
     assert !met(s, 4)
+}
+
+test "deco planning accounts for gas left in deco cylinders" {
+    let s = at_depth(1.0)
+    s.buddy = 1.0
+    s.tanks[0].vol = 24.0
+    s.tanks[1] = Tank { own: 1.0, o2: 1.0, he: 0.0, vol: 11.0, bar: 200.0 }
+    hold(mut s, 38.0, 28.0)
+    let low = s.clone()
+    low.tanks[1].bar = 8.0
+    compute_plan(mut s)
+    compute_plan(mut low)
+    assert s.stop > 0.0 && low.tts > s.tts + 2.0
+}
+
+test "sharing a buddy's gas breathes their mix, not the diver's empty cylinder" {
+    let s = at_depth(0.0)
+    hold(mut s, 3.0, 0.2)
+    s.buddy = 1.0
+    s.tanks[0] = Tank { own: 1.0, o2: 0.10, he: 0.70, vol: 12.0, bar: 0.0 }
+    hold(mut s, 3.0, 2.0)
+    assert s.dead == 0.0 && s.hypoxia == 0.0
+
+    let oxy = at_depth(0.0)
+    hold(mut oxy, 20.0, 0.2)
+    oxy.buddy = 1.0
+    oxy.tanks[0] = Tank { own: 1.0, o2: 1.0, he: 0.0, vol: 12.0, bar: 0.0 }
+    oxy.cns = 0.0
+    hold(mut oxy, 20.0, 2.0)
+    assert oxy.dead == 0.0 && oxy.cns < 0.01
+}
+
+test "oxygen briefing limit allows 1.6 at deco stops, not while swimming on a side tank" {
+    let swim = at_depth(1.0)
+    swim.gas = 1.0
+    swim.tanks[1] = Tank { own: 1.0, o2: 0.32, he: 0.0, vol: 11.0, bar: 200.0 }
+    swim.depth = 38.0
+    swim.ppo2 = 1.54
+    swim.stop = 0.0
+    review(mut swim, 0.0)
+    assert !met(swim, 1)
+
+    let deco = at_depth(1.0)
+    deco.gas = 1.0
+    deco.tanks[1] = Tank { own: 1.0, o2: 0.50, he: 0.0, vol: 11.0, bar: 200.0 }
+    deco.depth = 21.0
+    deco.ppo2 = 1.56
+    deco.stop = 21.0
+    review(mut deco, 0.0)
+    assert met(deco, 1)
+}
+
+test "relic values scale with site depth and a day's rest washes up finds gradually" {
+    assert worth(1.0, 0, 0) == 250.0 && worth(1.0, 1, 0) == 400.0
+    assert worth(1.0, 2, 0) == 650.0 && worth(1.0, 3, 0) == 1000.0
+
+    let s = blank()
+    s.items = [1.0; 12]
+    skip(mut s, 24.0)
+    let found: u32 = 0
+    for i in 1..12 { if s.items[i] == 0.0 { found += 1 } }
+    assert found == WASHED
+}
+
+test "stress and rescue: sharing gas doubles consumption and pays a rescue bonus; ignoring ends the dive cleanly" {
+    // Fixpoint prerequisites: Dive Guide (10) and Independent Diving (8) include higher-index Stress & Rescue (15).
+    let dg = blank()
+    assert enroll(mut dg, 20.0, 170.0, 65.0, 0.0, 10) == 1
+    assert has(dg, 15.0) && has(dg, 5.0) && has(dg, 3.0)
+
+    // Certified divers can set a dive plan up to their certification limit.
+    assert set_plan(mut dg, 35.0, 130.0) == 1 && set_plan(mut dg, 45.0, 130.0) == 0
+
+    let s = at_depth(0.0)
+    s.buddy = 1.0
+    s.tanks[0].bar = 180.0
+    hold(mut s, 14.0, 0.5)
+    s.rescue = 1.0
+    s.rescue_t = 0.0
+    assert sign(s) == 10
+
+    // Ignoring the buddy's distress calls off the dive cleanly (no permadeath).
+    let missed = s.clone()
+    hold(mut missed, 14.0, 1.2)
+    assert missed.dead == 12.0 && called(missed)
+    retry(mut missed)
+    assert missed.dead == 0.0 && missed.rescue == 0.0
+
+    // Responding shares gas (2x consumption), guides ascent, and awards the rescue bonus at the boat.
+    let solo_burn = s.clone()
+    solo_burn.rescue = 0.0
+    respond(mut s, 0.0)
+    assert s.rescue == 2.0 && sign(s) == 2
+    let before_s = s.tanks[0].bar
+    let before_solo = solo_burn.tanks[0].bar
+    hold(mut s, 14.0, 1.0)
+    hold(mut solo_burn, 14.0, 1.0)
+    assert before_s - s.tanks[0].bar > (before_solo - solo_burn.tanks[0].bar) * 1.7
+
+    hold(mut s, 5.0, 3.2)
+    hold(mut s, 0.0, 0.0)
+    assert s.rescue == 3.0 && s.dead == 0.0
+    s.x = BOAT
+    let coins_before = s.coins
+    let found = s.carry
+    let cost = fee(s)
+    assert climb(mut s) == 1
+    assert s.coins == coins_before + found - cost + earned(s) + TIP + RESCUE_BONUS
 }

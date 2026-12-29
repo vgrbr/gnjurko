@@ -41,6 +41,7 @@ fn sign(s: Sim) -> u32 {
     if s.vy > 2.0 && room < 1.0 + s.vy * 0.2 { return 4 }
     if s.vy < -10.0 && s.depth > 0.3 { return 3 }
     if bar <= 0.0 && s.depth >= 0.3 { return 5 }
+    if s.rescue == 1.0 { return 10 }
     let step = s.school * 10.0 + s.task
     if step == 43.0 || step == 44.0 { return 5 }
     if step == 32.0 { return 1 }
@@ -49,10 +50,10 @@ fn sign(s: Sim) -> u32 {
     if s.stop > 0.0 && s.depth <= s.stop + 1.0 { return 7 }
     if s.vy > 22.0 { return 4 }
     if s.depth > 6.5 {
-        if overstayed(s) || bar < 50.0 || s.ppo2 > 1.42 || s.narc > 0.35 || s.cns > 0.8 || s.chill > 0.5 { return 2 }
+        if s.rescue == 2.0 || overstayed(s) || bar < 50.0 || s.ppo2 > 1.42 || s.narc > 0.35 || s.cns > 0.8 || s.chill > 0.5 { return 2 }
     }
     if s.max_depth > 10.0 && s.safety > 0.0 && s.depth > 1.0 && s.depth < 9.0 { return 6 }
-    if bar < 50.0 && s.depth > 1.0 { return 2 }
+    if (s.rescue == 2.0 || bar < 50.0) && s.depth > 1.0 { return 2 }
     if s.touch > 0.1 && on_bottom(s) { return 11 }
     if s.work > 0.6 { return 3 }
     let homeward = (s.x - BOAT) * s.vx < -40.0
@@ -84,7 +85,7 @@ fn place(seed: f64, i: u64) -> f64 {
 }
 
 fn worth(seed: f64, loc: u64, i: u64) -> f64 {
-    if i == 0 { return 250.0 }
+    if i == 0 { return if loc < 4 { RELIC[loc] } else { 250.0 } }
     std.f64.round(8.0 + seabed(loc, place(seed, i)) * (0.9 + random(seed, i.to_f64() + 50.0) * 0.6))
 }
 
@@ -124,17 +125,19 @@ fn review(mut s: Sim, rate: f64) {
     // A wobble is no fast ascent: it takes 6 seconds on end.
     s.rush = if rate > 10.5 && s.depth >= 0.3 { s.rush + DT } else { 0.0 }
     if !bit(s.broke, 2.0) && s.rush > 0.1 { s.broke += 4.0 }
-    if !bit(s.broke, 0.0) && s.ppo2 > (if s.gas == 0.0 { 1.42 } else { 1.62 }) { s.broke += 1.0 }
+    // pO2 up to 1.6 is only for deco stops (and shallow resting offgassing on rich deco gas).
+    let at_deco = (s.stop > 0.0 && s.depth <= s.stop + 1.2) || (s.tanks[s.gas.to_u64()].o2 >= 0.5 && s.depth <= 6.5 && s.max_depth > 10.0)
+    if !bit(s.broke, 0.0) && s.ppo2 > (if at_deco { 1.62 } else { 1.42 }) { s.broke += 1.0 }
     if !bit(s.broke, 1.0) && s.stop > 0.0 && (stops_allowed(s) == 0.0 || overstayed(s) || s.depth < s.stop - 0.6) { s.broke += 2.0 }
 }
 
 /// Points of the briefing: 0 a real dive, 1 oxygen, 2 stops, 3 gas left, 4 speed of the ascent, 5 safety stop.
 fn met(s: Sim, i: u32) -> bool {
     match i {
-        0 => s.max_depth > 5.0 && s.under >= 10.0,
+        0 => s.max_depth > 5.0 && (s.under >= 10.0 || s.rescue == 3.0),
         1 => !bit(s.broke, 0.0),
         2 => !bit(s.broke, 1.0),
-        3 => s.tanks[0].bar >= 50.0,
+        3 => s.tanks[0].bar >= (if s.rescue >= 2.0 { 20.0 } else { 50.0 }),
         4 => !bit(s.broke, 2.0),
         _ => s.max_depth <= 10.0 || s.safety <= 0.0,
     }
@@ -195,18 +198,27 @@ fn tick(mut s: Sim, to_x: f64, to_y: f64, sprint: bool) {
         // Hard kicking costs more every second, and the heavy breathing outlasts it.
         let effort = 1.0 + std.f64.abs(ix) * (if s.scooter > 0.0 { 0.1 } else { 0.4 }) + (if hard { 0.5 } else { 0.0 }) + s.work * 3.5
             + std.f64.abs(iy) * 0.2 + bcd_volume(s) * 0.04 + s.chill * 0.8
-        let used = 20.0 * skin(s) / 1.91 * effort * pamb * DT
+        // Sharing gas with an out-of-gas buddy draws breath for two from the same cylinder.
+        let used = 20.0 * skin(s) / 1.91 * effort * pamb * DT * (if s.rescue == 2.0 { 2.0 } else { 1.0 })
         // Going down, a drysuit needs gas to hold its shape.
         let squeeze = if s.suit == 3.0 { suit_lift(s) * std.f64.max(s.depth - from, 0.0) * 0.1005 } else { 0.0 }
         if t.bar > 0.0 {
             s.tanks[g].bar = std.f64.max(t.bar - (used + squeeze) / t.vol, 0.0)
             s.breathless = std.f64.max(s.breathless - DT * 4.0, 0.0)
+            live(mut s, DT, pamb, t.o2, t.he, rate)
         } else {
             s.breathless += DT
             // A buddy shares gas: enough for a slow ascent and a safety stop, no more.
             if s.breathless > (if s.buddy == 1.0 { 6.0 } else { 0.75 }) { kill(mut s, 5.0) }
+            if s.buddy == 1.0 {
+                // Buddy shares a mix safe for the current depth, not the player's empty cylinder.
+                let bo2: f64 = if s.depth > 55.0 { 0.14 } else if s.depth > 40.0 { 0.18 } else { 0.21 }
+                let bhe: f64 = if s.depth > 55.0 { 0.60 } else if s.depth > 40.0 { 0.45 } else { 0.0 }
+                live(mut s, DT, pamb, bo2, bhe, rate)
+            } else {
+                live(mut s, DT, pamb, t.o2, t.he, rate)
+            }
         }
-        live(mut s, DT, pamb, t.o2, t.he, rate)
     }
     if s.depth > limit(s) { kill(mut s, 9.0) }
     // Only time spent there on the way up counts, and going back down starts it again.
@@ -218,6 +230,18 @@ fn tick(mut s: Sim, to_x: f64, to_y: f64, sprint: bool) {
     review(mut s, rate)
     s.ear = std.f64.min(s.ear, s.depth)
     if s.school > 0.0 { teach(mut s) }
+    // Diver Stress & Rescue: on roughly a third of recreational buddy dives, the buddy runs dry and needs your spare mouthpiece.
+    if s.school == 0.0 && s.buddy == 1.0 && s.loc != POOL && has(s, 15.0) {
+        if s.rescue == 0.0 && s.seed > 1.0 && s.stop == 0.0 && s.depth >= 8.0 && s.depth <= 30.0 && s.time >= 3.0 + random(s.seed, 38.0) * 4.0 && s.tanks[s.gas.to_u64()].bar >= 80.0 && random(s.seed, 37.0) < 0.35 {
+            s.rescue = 1.0
+            s.rescue_t = 0.0
+        } else if s.rescue == 1.0 {
+            s.rescue_t += DT
+            if s.rescue_t > 1.0 { kill(mut s, 12.0) }
+        } else if s.rescue == 2.0 && s.depth <= 0.5 {
+            s.rescue = 3.0
+        }
+    }
 
     for i in 0..12 {
         let px = place(s.seed, i)

@@ -58,14 +58,14 @@ fn no_stop(t0: Tissues, depth: f64, o2: f64, he: f64, gf: f64) -> f64 {
     if ceiling(t, gf) <= 0.0 { 99.0 } else { std.f64.max(m - 1.0, 0.0) }
 }
 
-/// The carried cylinder with the most oxygen that is safe to breathe at `depth`.
-fn best_gas(s: Sim, depth: f64) -> u64 {
+/// The carried cylinder with the most oxygen that is safe to breathe at `depth` and still has gas.
+fn best_gas_from(s: Sim, bars: [f64; 4], depth: f64) -> u64 {
     let best = s.gas.to_u64()
     let top: f64 = 0.0
     for i in 0..4 {
         let t = s.tanks[i]
         let pp = t.o2 * ambient(depth)
-        if t.own > 0.0 && t.bar > 5.0 && pp <= 1.62 && pp >= 0.18 && t.o2 > top {
+        if t.own > 0.0 && bars[i] > 5.0 && pp <= 1.62 && pp >= 0.18 && t.o2 > top {
             top = t.o2
             best = i
         }
@@ -73,28 +73,41 @@ fn best_gas(s: Sim, depth: f64) -> u64 {
     best
 }
 
+fn best_gas(s: Sim, depth: f64) -> u64 {
+    best_gas_from(s, [s.tanks[0].bar, s.tanks[1].bar, s.tanks[2].bar, s.tanks[3].bar], depth)
+}
+
 /// What the dive computer shows: no-stop time, or the next stop and total time to surface.
 fn compute_plan(mut s: Sim) {
     let t = Tissues { n2: s.n2, he: s.he }
     let g = s.tanks[s.gas.to_u64()]
+    let bars = [s.tanks[0].bar, s.tanks[1].bar, s.tanks[2].bar, s.tanks[3].bar]
+    let sac = 20.0 * skin(s) / 1.91
     s.ndl = no_stop(t, s.depth, g.o2, g.he, GF)
     s.stop = 0.0
     s.stop_min = 0.0
-    let best = best_gas(s, s.depth)
+    let best = best_gas_from(s, bars, s.depth)
     s.hint = if s.tanks[best].o2 > g.o2 + 0.05 && s.ndl < 99.0 { best.to_f64() } else { -1.0 }
     let d = std.f64.ceil(s.depth / 3.0) * 3.0
     let total: f64 = 0.0
     while d > 0.0 {
-        let m = s.tanks[best_gas(s, d)]
         while ceiling(t, GF) > d - 3.0 && total < 999.0 {
-            load(mut t, 1.0, ambient(d), m.o2, m.he)
+            let idx = best_gas_from(s, bars, d)
+            let m = s.tanks[idx]
+            let pamb = ambient(d)
+            load(mut t, 1.0, pamb, m.o2, m.he)
+            bars[idx] = std.f64.max(bars[idx] - sac * pamb / m.vol, 0.0)
             total += 1.0
             if s.stop == 0.0 || s.stop == d {
                 s.stop = d
                 s.stop_min += 1.0
             }
         }
-        load(mut t, 1.0 / 3.0, ambient(d - 1.5), m.o2, m.he)
+        let idx = best_gas_from(s, bars, d)
+        let m = s.tanks[idx]
+        let pamb = ambient(d - 1.5)
+        load(mut t, 1.0 / 3.0, pamb, m.o2, m.he)
+        bars[idx] = std.f64.max(bars[idx] - sac * pamb / 3.0 / m.vol, 0.0)
         total += 1.0 / 3.0
         d -= 3.0
     }

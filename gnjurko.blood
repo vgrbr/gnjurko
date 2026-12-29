@@ -37,29 +37,31 @@ const MIXES: [[f64; 4]; 7] = [[0.21, 0.0, 0.0, -1.0], [0.32, 0.0, 20.0, 6.0], [0
 // The first four are earned in the open water course, see `SESSIONS`.
 // Limits, ages and prerequisites follow published recreational and technical training standards;
 // logged-dive counts are scaled down for game length, and ages left open are set to 18.
-// ponytail: rescue training is left out until the game has a rescue mechanic.
-const CERT: [[f64; 6]; 15] = [
+const CERT: [[f64; 6]; 16] = [
     [5.0, 10.0, 0.0, -1.0, -1.0, 0.0],      // 0 Try Scuba
     [12.0, 10.0, 0.0, 0.0, -1.0, 0.0],      // 1 Basic Diver
     [12.0, 10.0, 0.0, 1.0, -1.0, 0.0],      // 2 Scuba Diver
     [18.0, 10.0, 0.0, 2.0, -1.0, 0.0],      // 3 Open Water Diver
-    [30.0, 12.0, 120.0, 3.0, -1.0, 0.0],    // 4 Advanced Adventurer
+    [30.0, 12.0, 120.0, 3.0, -1.0, 0.0],    // 4 Advanced Open Water Diver
     [40.0, 15.0, 200.0, 3.0, -1.0, 4.0],    // 5 Deep Diving
     [0.0, 10.0, 80.0, 3.0, -1.0, 0.0],      // 6 Nitrox 32
     [0.0, 10.0, 60.0, 6.0, -1.0, 0.0],      // 7 Nitrox 40
-    [0.0, 18.0, 250.0, 5.0, -1.0, 15.0],    // 8 Independent Diving
+    [0.0, 18.0, 250.0, 5.0, 15.0, 15.0],    // 8 Independent Diving
     [40.0, 16.0, 250.0, 5.0, 7.0, 5.0],     // 9 Decompression Diving
-    [40.0, 15.0, 300.0, 5.0, -1.0, 10.0],   // 10 Dive Guide
+    [40.0, 15.0, 300.0, 5.0, 15.0, 10.0],   // 10 Dive Guide
     [45.0, 18.0, 400.0, 5.0, 7.0, 10.0],    // 11 Extended Range
     [50.0, 18.0, 500.0, 11.0, -1.0, 14.0],  // 12 Technical Extended Range
     [60.0, 18.0, 300.0, 12.0, -1.0, 14.0],  // 13 Technical Extended Range Trimix
     [100.0, 18.0, 800.0, 13.0, -1.0, 20.0], // 14 Hypoxic Trimix
+    [0.0, 12.0, 180.0, 3.0, -1.0, 3.0],     // 15 Diver Stress & Rescue
 ]
-const ROWS: u64 = 15
+const ROWS: u64 = 16
 /// Nobody dives deeper than this without a buddy.
 const SOLO: f64 = 30.0
 /// What a Dive Guide earns for bringing a buddy home from a clean dive.
 const TIP: f64 = 30.0
+/// Coins earned for sharing gas and bringing an out-of-gas buddy safely to the surface.
+const RESCUE_BONUS: f64 = 40.0
 /// Open water course: depth limit of each session, steps before the climb out, and the certification it completes (-1: none).
 const SESSIONS: [[f64; 3]; 6] = [[5.0, 6.0, 0.0], [5.0, 6.0, -1.0], [12.0, 6.0, 1.0], [12.0, 6.0, 2.0], [18.0, 5.0, -1.0], [18.0, 5.0, 3.0]]
 const POOL: f64 = 4.0
@@ -81,6 +83,8 @@ const FARE: f64 = 150.0
 /// Coins for a dive below 5 m of at least 10 minutes, and on top for keeping to all of its briefing.
 const PAY: f64 = 10.0
 const BONUS: f64 = 50.0
+/// Relic value per site: Dahab, Key Largo, Chuuk Lagoon, Vis.
+const RELIC: [f64; 4] = [250.0, 400.0, 650.0, 1000.0]
 /// Finds the current uncovers before every dive.
 const WASHED: u32 = 3
 /// What finds are worth in the dark, when few others look for them.
@@ -118,7 +122,7 @@ pub struct Sim {
     /// 0 ashore, 1 in the water.
     mode: f64
     /// 0 alive; 1 DCS, 2 fast ascent, 3 oxygen toxicity, 4 hypoxia, 5 drowned, 6 narcosis, 7 flight, 8 cold,
-    /// 9 deeper than the certification allows; only in the course: 10 hurt ears, 11 left the plan.
+    /// 9 deeper than the certification allows; only in the course: 10 hurt ears, 11 left the plan; 12 buddy bolted alone.
     dead: f64
     /// Row of `SEABED`, or `POOL`.
     loc: f64
@@ -218,6 +222,10 @@ pub struct Sim {
     under: f64
     rush: f64
     broke: f64
+    /// Buddy out-of-gas assist: 0 none, 1 buddy asking for gas, 2 sharing gas on ascent, 3 safely surfaced.
+    rescue: f64
+    /// Minutes waited in rescue state 1 before the buddy bolts to the surface.
+    rescue_t: f64
 }
 
 fn blank() -> Sim {
@@ -235,8 +243,9 @@ fn blank() -> Sim {
         coins: 0.0, carry: 0.0, carry_relic: 0.0, relics: 0.0, seed: 1.0
         fins: 0.0, torch: 0.0, scooter: 0.0
         age: 30.0, height: 175.0, weight: 75.0, lead_kg: 0.0, suit: 0.0, suits: 1.0, bcd: 0.0, chill: 0.0, water: 26.0
-        alu: 14.0, hand_x: 0.0, hand_y: 0.0, male: 0.5, cert: 32767.0, buddy: 0.0
+        alu: 14.0, hand_x: 0.0, hand_y: 0.0, male: 0.5, cert: 65535.0, buddy: 0.0
         touch: 0.0, silt: 0.0, coral: 0.0, work: 0.0
         passed: 6.0, school: 0.0, task: 0.0, held: 0.0, mark: 0.0, ear: 0.0, done: 0.0, plan_depth: 15.0, plan_turn: 120.0, smb: 0.0, under: 0.0, rush: 0.0, broke: 0.0
+        rescue: 0.0, rescue_t: 0.0
     }
 }
