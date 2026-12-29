@@ -30,7 +30,11 @@ English text in `index.html` is marked ``tr`like this` `` and is also the key in
 
 ## Deploy
 
-Every push to `main` is tested, built and deployed to Cloudflare by `.github/workflows/deploy.yml`. It needs the repository secret `CLOUDFLARE_API_TOKEN` and the variable `CLOUDFLARE_ACCOUNT_ID`. In a fork, change the domain in `wrangler.jsonc` and the repository name in the workflow.
+```sh
+./build.sh && npx wrangler@4 deploy
+```
+
+This puts `dist/` on Cloudflare. The first time, run `npx wrangler@4 login`. In a fork, change the domain in `wrangler.jsonc`. GitHub Actions only tests and builds.
 
 ## License
 
